@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block title %}Under Construction{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="alert alert-info">
+        <h2>{{ module }} Module</h2>
+        <p>This module is under construction. It will be available soon.</p>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

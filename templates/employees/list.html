@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Employees - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="mb-0" style="color: #0d6efd;">Employees</h2>
+                        {% if user.is_superuser %}
+                        <a href="{% url 'employee_create' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Employee
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Position</th>
+                                    <th>Monthly Salary</th>
+                                    <th>Phone</th>
+                                    <th>Email</th>
+                                    <th>Hire Date</th>
+                                    <th>Actions</th>
+                                 </thead>
+                            <tbody>
+                                {% for emp in employees %}
+                                <tr>
+                                    <td>{{ emp.name }}</td>
+                                    <td>{{ emp.position }}</td>
+                                    <td>{{ emp.monthly_salary }}</td>
+                                    <td>{{ emp.phone|default:"-" }}</td>
+                                    <td>{{ emp.email|default:"-" }}</td>
+                                    <td>{{ emp.hire_date|date:"M d, Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'employee_edit' emp.pk %}" class="btn btn-sm btn-warning">Edit</a>
+                                        <a href="{% url 'employee_delete' emp.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                                        <!-- Generate Salary Button -->
+                                        <a href="{% url 'generate_salary_form' %}?employee={{ emp.id }}" class="btn btn-sm btn-info">
+                                            <i class="bi bi-calculator"></i> Salary
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">No employees found.{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

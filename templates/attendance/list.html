@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Attendance Records - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="mb-0" style="color: #0d6efd;">Attendance Records</h2>
+                        <div>
+                            <a href="{% url 'attendance_add' %}" class="btn btn-primary me-2">
+                                <i class="bi bi-plus-circle"></i> Mark Attendance
+                            </a>
+                            <a href="{% url 'bulk_attendance' %}" class="btn btn-info me-2">
+                                <i class="bi bi-check-all"></i> Bulk Mark
+                            </a>
+                            <a href="{% url 'attendance_calendar' %}" class="btn btn-secondary">
+                                <i class="bi bi-calendar"></i> Calendar View
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Filter Form -->
+                    <form method="get" class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label for="employee" class="form-label">Employee</label>
+                            <select name="employee" id="employee" class="form-select">
+                                <option value="">-- Select Employee --</option>
+                                {% for emp in employees %}
+                                    <option value="{{ emp.id }}" {% if selected_employee_id == emp.id %}selected{% endif %}>
+                                        {{ emp.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" name="start_date" id="start_date" class="form-control" value="{{ start_date }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" name="end_date" id="end_date" class="form-control" value="{{ end_date }}">
+                        </div>
+                        <div class="col-md-2 align-self-end">
+                            <button type="submit" class="btn btn-primary w-100">Filter</button>
+                        </div>
+                        <div class="col-md-3 align-self-end">
+                            <div class="btn-group w-100">
+                                <button type="submit" name="export" value="pdf" class="btn btn-outline-danger">PDF</button>
+                                <button type="submit" name="export" value="excel" class="btn btn-outline-success">Excel</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    {% if selected_employee_id %}
+                        <!-- Summary Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="card text-white bg-success">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">Present</h5>
+                                        <p class="card-text display-6">{{ total_present }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card text-white bg-danger">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">Absent</h5>
+                                        <p class="card-text display-6">{{ total_absent }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card text-white bg-info">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">Attendance %</h5>
+                                        <p class="card-text display-6">{{ attendance_percentage }}%</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Month-wise Summary -->
+                        <h4 class="mt-3">Month-wise Summary</h4>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr><th>Month</th><th>Present</th><th>Absent</th><th>%</th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for ms in month_summary %}
+                                    <tr>
+                                        <td>{{ ms.month|date:"M Y" }}</td>
+                                        <td>{{ ms.present }}</td>
+                                        <td>{{ ms.absent }}</td>
+                                        <td>{% widthratio ms.present ms.present|add:ms.absent 100 %}%{% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Daily Records -->
+                        <h4>Daily Records</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Join Time</th>
+                                        <th>Exit Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for att in attendances %}
+                                    <tr>
+                                        <td>{{ att.date|date:"M d, Y" }}</td>
+                                        <td>
+                                            {% if att.status == 'present' %}
+                                                <span class="badge bg-success">Present</span>
+                                            {% elif att.status == 'absent' %}
+                                                <span class="badge bg-danger">Absent</span>
+                                            {% elif att.status == 'leave' %}
+                                                <span class="badge bg-info">On Leave</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ att.join_time|default:"-" }}</td>
+                                        <td>{{ att.exit_time|default:"-" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr><td colspan="4" class="text-center text-muted">No records for selected period.{% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info text-center">Select an employee and date range to view attendance.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

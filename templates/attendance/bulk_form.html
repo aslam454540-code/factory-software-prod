@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Bulk Mark Attendance - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <h2 class="text-center mb-4" style="color: #0d6efd;">Bulk Mark Attendance</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        <!-- Date field -->
+                        <div class="mb-4">
+                            <label for="date" class="form-label fw-bold">Date</label>
+                            <input type="date" name="date" id="date" class="form-control w-25" required>
+                        </div>
+
+                        <!-- Join & Exit Time fields (optional) -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label for="join_time" class="form-label">Join Duty Time (optional)</label>
+                                <input type="time" name="join_time" id="join_time" class="form-control">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="exit_time" class="form-label">Exit Duty Time (optional)</label>
+                                <input type="time" name="exit_time" id="exit_time" class="form-control">
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped align-middle" id="bulkTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>
+                                            <input type="checkbox" id="selectAll" class="form-check-input">
+                                            <label for="selectAll" class="form-check-label ms-2">Select All</label>
+                                        </th>
+                                        <th>Employee</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for emp in employees %}
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" name="employee_{{ emp.id }}" value="{{ emp.id }}" class="employee-checkbox form-check-input">
+                                        </td>
+                                        <td>{{ emp.name }} ({{ emp.position }})</td>
+                                        <td>
+                                            <select name="status_{{ emp.id }}" class="form-select status-select">
+                                                <option value="present">Present</option>
+                                                <option value="absent">Absent</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">Submit Attendance</button>
+                            <a href="{% url 'attendance_list' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Select/Deselect all checkboxes
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.employee-checkbox');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+        });
+    }
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            if (selectAll) selectAll.checked = allChecked;
+        });
+    });
+</script>
+
+{% if show_alert %}
+<script>
+    alert("{{ alert_message|escapejs }}");
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ sponsor.name }} - Sponsor Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="mb-0" style="color: #0d6efd;">{{ sponsor.name }}</h2>
+                        <div>
+                            <a href="{% url 'sponsor_list' %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Sponsor Info Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Contact Person</h6>
+                                    <p class="mb-0 fw-bold">{{ sponsor.contact_person|default:"-" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Phone</h6>
+                                    <p class="mb-0 fw-bold">{{ sponsor.phone|default:"-" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Email</h6>
+                                    <p class="mb-0 fw-bold">{{ sponsor.email|default:"-" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Address</h6>
+                                    <p class="mb-0">{{ sponsor.address|default:"-" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profit/Loss Percentages -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-success text-white border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-white-50">Profit Percentage</h6>
+                                    <p class="display-6 mb-0">{{ sponsor.profit_percentage }}%</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-danger text-white border-0 rounded-3">
+                                <div class="card-body">
+                                    <h6 class="text-white-50">Loss Percentage</h6>
+                                    <p class="display-6 mb-0">{{ sponsor.loss_percentage }}%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mb-4">
+                        {% if user.is_superuser %}
+                        <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-success me-2">
+                            <i class="bi bi-plus-circle"></i> Add Transaction
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'sponsor_report_pdf' sponsor.pk %}" class="btn btn-info me-2">
+                            <i class="bi bi-file-pdf"></i> PDF Report
+                        </a>
+                        <a href="{% url 'sponsor_report_excel' sponsor.pk %}" class="btn btn-success me-2">
+                            <i class="bi bi-file-excel"></i> Excel Report
+                        </a>
+                        {% if user.is_superuser %}
+                        <a href="{% url 'sponsor_delete' sponsor.pk %}" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Delete Sponsor
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+                    <h4 class="mb-3">Transaction History</h4>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in transactions %}
+                                <tr>
+                                    <td>{{ t.date|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if t.type == 'deposit' %}
+                                            <span class="badge bg-primary">Deposit</span>
+                                        {% elif t.type == 'credit' %}
+                                            <span class="badge bg-success">Credit (Profit)</span>
+                                        {% elif t.type == 'debit' %}
+                                            <span class="badge bg-danger">Debit (Loss)</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if t.type == 'debit' %}
+                                            <span class="text-danger">- {{ t.amount }}</span>
+                                        {% else %}
+                                            <span class="text-success">+ {{ t.amount }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ t.description }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No transactions yet.{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

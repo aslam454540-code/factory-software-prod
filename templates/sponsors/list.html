@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sponsors - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="mb-0" style="color: #0d6efd;">Sponsors</h2>
+                        {% if user.is_superuser %}
+                        <a href="{% url 'sponsor_create' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Sponsor
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Contact Person</th>
+                                    <th>Phone</th>
+                                    <th>Profit %</th>
+                                    <th>Loss %</th>
+                                    <th>Net P&L</th>
+                                    <th>Actions</th>
+                                 </thead>
+                            <tbody>
+                                {% for sponsor in sponsors %}
+                                <tr>
+                                    <td>{{ sponsor.name }}</td>
+                                    <td>{{ sponsor.contact_person }}</td>
+                                    <td>{{ sponsor.phone }}</td>
+                                    <td>{{ sponsor.profit_percentage }}%{% if sponsor.profit_percentage == 0 %} (inactive){% endif %}</td>
+                                    <td>{{ sponsor.loss_percentage }}%{% if sponsor.loss_percentage == 0 %} (inactive){% endif %}</td>
+                                    <td>
+                                        {% if sponsor.net_profit_loss >= 0 %}
+                                            <span class="text-success fw-bold">{{ sponsor.net_profit_loss }}</span>
+                                        {% else %}
+                                            <span class="text-danger fw-bold">{{ sponsor.net_profit_loss }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn btn-sm btn-info">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        {% if user.is_superuser %}
+                                        <a href="{% url 'sponsor_edit' sponsor.pk %}" class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <a href="{% url 'sponsor_delete' sponsor.pk %}" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">No sponsors found.{% endfor %}
+                            </tbody>
+                            {% if total_net_pl is not None %}
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <td colspan="5" class="text-end fw-bold">Total Net P&L:</td>
+                                    <td class="fw-bold">{{ total_net_pl }}</td>
+                                    <td>
+                                </tr>
+                            </tfoot>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

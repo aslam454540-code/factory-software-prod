@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <h2 class="mb-0" style="color: #0d6efd;">Attendance Calendar</h2>
+                <div>
+                    <button id="toggleCompact" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-table"></i> Compact View
+                    </button>
+                </div>
+            </div>
+
+            <!-- Month/Year Filter Form -->
+            <form method="get" class="row g-3 mb-4 justify-content-center">
+                <div class="col-auto">
+                    <label for="month" class="form-label">Month</label>
+                    <select name="month" id="month" class="form-select">
+                        {% for m in months %}
+                            <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label for="year" class="form-label">Year</label>
+                    <select name="year" id="year" class="form-select">
+                        {% for y in years %}
+                            <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto align-self-end">
+                    <button type="submit" class="btn btn-primary">Show Calendar</button>
+                </div>
+                <div class="col-auto align-self-end">
+                    <a href="?year={{ year }}&month={{ month }}&export=pdf" class="btn btn-info">PDF</a>
+                    <a href="?year={{ year }}&month={{ month }}&export=excel" class="btn btn-success">Excel</a>
+                    <button onclick="window.print()" class="btn btn-secondary">Print</button>
+                </div>
+            </form>
+
+            <div class="table-responsive" id="calendarTable">
+                <table class="table table-bordered text-center align-middle table-sm" id="attendanceCalendar">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 120px;">Employee</th>
+                            {% for day in days_in_month %}
+                                <th class="day-header">{{ day }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employees %}
+                        <tr>
+                            <td class="fw-bold">{{ emp.name }}</td>
+                            {% for day in days_in_month %}
+                                {% with status=attendance_data|get_item:emp.id|get_item:day %}
+                                    <td class="{% if status == 'present' %}bg-success text-white{% elif status == 'absent' %}bg-danger text-white{% elif status == 'leave' %}bg-info text-white{% else %}bg-light{% endif %}">
+                                        {% if status == 'present' %}P{% elif status == 'absent' %}A{% elif status == 'leave' %}L{% else %}-{% endif %}
+                                    </td>
+                                {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <a href="{% url 'attendance_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                <div>
+                    <span class="badge bg-success">P = Present</span>
+                    <span class="badge bg-danger">A = Absent</span>
+                    <span class="badge bg-info">L = On Leave</span>
+                    <span class="badge bg-light text-dark">- = No record</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #attendanceCalendar {
+        font-size: 0.75rem;
+    }
+    #attendanceCalendar th, #attendanceCalendar td {
+        padding: 0.3rem 0.2rem;
+        white-space: nowrap;
+    }
+    .day-header {
+        font-weight: 600;
+        background-color: #e9ecef;
+    }
+    .normal-view {
+        font-size: 0.9rem !important;
+    }
+    .normal-view th, .normal-view td {
+        padding: 0.5rem 0.3rem !important;
+    }
+    @media print {
+        .btn, .navbar, .sidebar, form, .card-header, .breadcrumb, .footer, .mt-3 .btn-secondary, .mt-3 .badge, #toggleCompact {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .table-responsive {
+            overflow: visible !important;
+        }
+        #attendanceCalendar {
+            font-size: 8pt !important;
+            width: 100% !important;
+        }
+        #attendanceCalendar th, #attendanceCalendar td {
+            padding: 2px 1px !important;
+            border: 1px solid #000 !important;
+        }
+        body, .container-fluid {
+            margin: 0;
+            padding: 0;
+        }
+        h2 {
+            text-align: center;
+            margin-top: 0;
+        }
+    }
+</style>
+
+<script>
+    document.getElementById('toggleCompact').addEventListener('click', function() {
+        const table = document.getElementById('attendanceCalendar');
+        table.classList.toggle('normal-view');
+        const btn = this;
+        if (table.classList.contains('normal-view')) {
+            btn.innerHTML = '<i class="bi bi-table"></i> Compact View';
+        } else {
+            btn.innerHTML = '<i class="bi bi-arrows-fullscreen"></i> Normal View';
+        }
+    });
+</script>
+{% endblock %}

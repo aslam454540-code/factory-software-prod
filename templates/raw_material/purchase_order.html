@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Purchase Order - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="mb-0" style="color: #0d6efd;">Create Purchase Order</h2>
+                        <a href="{% url 'stock_list' %}" class="btn btn-info">
+                            <i class="bi bi-box-seam"></i> View Current Stock
+                        </a>
+                    </div>
+
+                    <form method="post" id="orderForm">
+                        {% csrf_token %}
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                {{ order_form.order_date.label_tag }}
+                                {{ order_form.order_date }}
+                            </div>
+                            <div class="col-md-4">
+                                {{ order_form.payment_method.label_tag }}
+                                {{ order_form.payment_method }}
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="items-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Item Name</th>
+                                        <th>Qty</th>
+                                        <th>Unit</th>
+                                        <th>Unit Price</th>
+                                        <th>Total</th>
+                                        <th>Delete</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for form in formset.forms %}
+                                    <tr class="item-row">
+                                        <td>{{ form.item_name }}</td>
+                                        <td>{{ form.quantity }}</td>
+                                        <td>{{ form.unit }}</td>
+                                        <td>{{ form.unit_price }}</td>
+                                        <td class="item-total">0</td>
+                                        <td class="text-center">{{ form.DELETE }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mb-3">
+                            <button type="button" id="add-item" class="btn btn-secondary">
+                                <i class="bi bi-plus-circle"></i> Add Another Item
+                            </button>
+                        </div>
+                        {{ formset.management_form }}
+
+                        <div class="row justify-content-end mt-4">
+                            <div class="col-md-4">
+                                <div class="card bg-light border-0 rounded-3">
+                                    <div class="card-body">
+                                        <p><strong>Subtotal:</strong> <span id="subtotal">0</span></p>
+                                        <p><strong>GST (18%):</strong> <span id="gst">0</span></p>
+                                        <p><strong>Grand Total:</strong> <span id="grand_total">0</span></p>
+                                        <button type="submit" class="btn btn-primary w-100 mt-2">
+                                            <i class="bi bi-check-circle"></i> Submit Order
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateTotals() {
+        let subtotal = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+            let qty = parseFloat(row.querySelector('[name$="-quantity"]').value) || 0;
+            let price = parseFloat(row.querySelector('[name$="-unit_price"]').value) || 0;
+            let total = qty * price;
+            row.querySelector('.item-total').innerText = total.toFixed(2);
+            subtotal += total;
+        });
+        let gst = subtotal * 0.18;
+        let grand = subtotal + gst;
+        document.getElementById('subtotal').innerText = subtotal.toFixed(2);
+        document.getElementById('gst').innerText = gst.toFixed(2);
+        document.getElementById('grand_total').innerText = grand.toFixed(2);
+    }
+
+    document.getElementById('add-item').addEventListener('click', function() {
+        let totalForms = document.getElementById('id_form-TOTAL_FORMS');
+        let newIndex = parseInt(totalForms.value);
+        let newRow = document.querySelector('.item-row').cloneNode(true);
+        newRow.innerHTML = newRow.innerHTML.replace(/-\d+-/g, `-${newIndex}-`);
+        newRow.querySelectorAll('input, select').forEach(input => {
+            if (input.type !== 'checkbox') input.value = '';
+            else input.checked = false;
+        });
+        document.querySelector('#items-table tbody').appendChild(newRow);
+        totalForms.value = newIndex + 1;
+        updateTotals();
+    });
+
+    document.querySelector('#orderForm').addEventListener('input', updateTotals);
+    document.querySelector('#orderForm').addEventListener('change', updateTotals);
+    updateTotals();
+</script>
+{% endblock %}

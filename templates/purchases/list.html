@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2>Purchase Entries</h2>
+    <a href="{% url 'purchase_add' %}" class="btn btn-primary mb-3">Add Purchase</a>
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Date</th><th>Raw Material</th><th>Quantity</th><th>Unit Price</th><th>Total Price</th><th>Invoice No</th></tr>
+        </thead>
+        <tbody>
+            {% for p in purchases %}
+            <tr>
+                <td>{{ p.date }}</td>
+                <td>{{ p.raw_material.name }}</td>
+                <td>{{ p.quantity }}</td>
+                <td>{{ p.unit_price }}</td>
+                <td>{{ p.total_price }}</td>
+                <td>{{ p.invoice_no }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

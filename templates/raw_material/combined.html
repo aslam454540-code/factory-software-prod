@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mt-3">Raw Materials & Purchase History</h2>
+
+    {% if user.is_superuser %}
+    <div class="mb-3">
+        <a href="{% url 'raw_material_create' %}" class="btn btn-success me-2">Add Raw Material</a>
+        <a href="{% url 'purchase_add' %}" class="btn btn-primary">Add Purchase</a>
+    </div>
+    {% endif %}
+
+    <div class="accordion" id="materialsAccordion">
+        {% for material in materials %}
+        <div class="accordion-item mb-3">
+            <h2 class="accordion-header" id="heading{{ material.id }}">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ material.id }}" aria-expanded="false" aria-controls="collapse{{ material.id }}">
+                    <div class="d-flex w-100 justify-content-between align-items-center">
+                        <strong>{{ material.name }}</strong>
+                        <span class="badge bg-secondary ms-3">Stock: {{ material.current_stock }} {{ material.unit }}</span>
+                        {% if user.is_superuser %}
+                        <span class="ms-3">
+                            <a href="{% url 'raw_material_edit' material.pk %}" class="btn btn-sm btn-warning">Edit</a>
+                            <a href="{% url 'raw_material_delete' material.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                        </span>
+                        {% endif %}
+                    </div>
+                </button>
+            </h2>
+            <div id="collapse{{ material.id }}" class="accordion-collapse collapse" data-bs-parent="#materialsAccordion">
+                <div class="accordion-body">
+                    <h5>Purchase History</h5>
+                    {% with purchases=material_purchases|get_item:material.id %}
+                        {% if purchases %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total Price</th>
+                                        <th>Invoice No</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for purchase in purchases %}
+                                    <tr>
+                                        <td>{{ purchase.date }}</td>
+                                        <td>{{ purchase.quantity }} {{ material.unit }}</td>
+                                        <td>{{ purchase.unit_price }}</td>
+                                        <td>{{ purchase.total_price }}</td>
+                                        <td>{{ purchase.invoice_no }}</td>
+                                        <td>{{ purchase.notes }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                            <p class="text-muted">No purchases recorded for this material.</p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

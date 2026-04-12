@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - ERP System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Row -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <h1 class="display-6 mb-0" style="color: #0d6efd;">Welcome, {{ user.username }}!</h1>
+                    <p class="text-muted">Here's an overview of your business performance.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metrics Cards (clickable) -->
+    <div class="row g-4 mb-4">
+        <!-- Sponsor Deposits -->
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-primary">Sponsor Deposits</h5>
+                            <i class="bi bi-cash-stack fs-1 text-primary"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_deposits|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view sponsors</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <!-- Sponsor Credits -->
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-warning">Sponsor Credits</h5>
+                            <i class="bi bi-credit-card-2-front fs-1 text-warning"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_credits|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view sponsors</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <!-- Net Sponsor Funds -->
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-success">Net Sponsor Funds</h5>
+                            <i class="bi bi-piggy-bank fs-1 text-success"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ net_sponsor_funds|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view sponsors</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <!-- Cash Balance -->
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'dashboard' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-info">Cash Balance</h5>
+                            <i class="bi bi-wallet2 fs-1 text-info"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ cash_balance|floatformat:2 }}</p>
+                        <small class="text-muted">Financial health</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Second Row: Raw Material & Final Material -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'purchase_order_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-secondary">Raw Material Purchased</h5>
+                            <i class="bi bi-box-seam fs-1 text-secondary"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_raw_purchased_value|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view purchase orders</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'processing_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-dark">Raw Material Consumed</h5>
+                            <i class="bi bi-arrow-down-circle fs-1 text-dark"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_raw_consumed_quantity|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view processing</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'final_material_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-primary">Final Material Produced</h5>
+                            <i class="bi bi-gear fs-1 text-primary"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_final_produced|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view final materials</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{% url 'sale_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-success">Sales Revenue</h5>
+                            <i class="bi bi-currency-dollar fs-1 text-success"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_sales_revenue|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view sales</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Third Row: Expenses & Profit -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-4">
+            <a href="{% url 'salary_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-warning">Salaries Paid</h5>
+                            <i class="bi bi-people fs-1 text-warning"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_salaries_paid|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view salary records</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{% url 'expense_list' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-danger">Extra Expenses</h5>
+                            <i class="bi bi-receipt fs-1 text-danger"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ total_extra_expenses|floatformat:2 }}</p>
+                        <small class="text-muted">Click to view expenses</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{% url 'profit_loss_report' %}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title text-{% if profit_loss >= 0 %}success{% else %}danger{% endif %}">Profit / Loss</h5>
+                            <i class="bi bi-graph-up fs-1 text-{% if profit_loss >= 0 %}success{% else %}danger{% endif %}"></i>
+                        </div>
+                        <p class="card-text display-6 fw-bold">{{ profit_loss|floatformat:2 }}</p>
+                        <small class="text-muted">Click for detailed report</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Optional: Recent Activity / Charts -->
+    <div class="row g-4">
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-transparent border-0 pt-4">
+                    <h5 class="mb-0">Recent Sales</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sale in recent_sales %}
+                                <tr>
+                                    <td>{{ sale.date|date:"M d" }}</td>
+                                    <td>{{ sale.customer_name|default:"Walk-in" }}</td>
+                                    <td>{{ sale.total_revenue|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-muted">No recent sales.{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-transparent border-0 pt-4">
+                    <h5 class="mb-0">Recent Purchase Orders</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Order ID</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for po in recent_purchase_orders %}
+                                <tr>
+                                    <td>{{ po.order_date|date:"M d" }}</td>
+                                    <td>#{{ po.id }}</td>
+                                    <td>{{ po.grand_total|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-muted">No recent purchase orders.{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .interactive-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        cursor: pointer;
+    }
+    .interactive-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.15) !important;
+    }
+    a .card {
+        color: inherit;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2>Raw Materials</h2>
+    <a href="{% url 'raw_material_create' %}" class="btn btn-primary mb-3">Add Raw Material</a>
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Name</th><th>Unit</th><th>Current Stock</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for mat in materials %}
+            <tr>
+                <td>{{ mat.name }}</td>
+                <td>{{ mat.unit }}</td>
+                <td>{{ mat.current_stock }}</td>
+                <td>
+                    <a href="{% url 'raw_material_edit' mat.pk %}" class="btn btn-sm btn-warning">Edit</a>
+                    <a href="{% url 'raw_material_delete' mat.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
