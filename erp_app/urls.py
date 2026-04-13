@@ -159,5 +159,24 @@ path('raw-materials/<int:pk>/edit/', views.raw_material_edit, name='raw_material
 
 path('sales/<int:pk>/edit/', views.sale_edit, name='sale_edit'),
 path('sales/<int:pk>/delete/', views.sale_delete, name='sale_delete'),
+
+path('users/', views.UserListView.as_view(), name='user_list'),
+    path('users/add/', views.UserCreateView.as_view(), name='user_add'),
+    path('users/<int:pk>/edit/', views.UserUpdateView.as_view(), name='user_edit'),
+    path('users/<int:pk>/delete/', views.UserDeleteView.as_view(), name='user_delete'),
+
+    path('processing/<int:pk>/', views.ProcessingEntryDetailView.as_view(), name='processing_detail'),
+
+    # Daily processing entry CRUD (note: processing_pk is used to link)
+    path('processing/<int:processing_pk>/daily/add/', views.DailyProcessingEntryCreateView.as_view(),
+         name='daily_processing_add'),
+    path('processing/daily/<int:pk>/edit/', views.DailyProcessingEntryUpdateView.as_view(),
+         name='daily_processing_edit'),
+    path('processing/daily/<int:pk>/delete/', views.DailyProcessingEntryDeleteView.as_view(),
+         name='daily_processing_delete'),
+    # ... existing URLs ...
+    path('processing/<int:pk>/edit/', views.ProcessingEntryUpdateView.as_view(), name='processing_edit'),
+    path('processing/<int:pk>/delete/', views.ProcessingEntryDeleteView.as_view(), name='processing_delete'),
+path('raw-material/<int:pk>/delete/', views.RawMaterialDeleteView.as_view(), name='raw_material_delete'),
 ]
 

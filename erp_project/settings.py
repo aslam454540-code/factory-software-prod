@@ -24,11 +24,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-q80lh#62xdfrmks@u268dp@4=f&!c))cfv=vw)ce)7on%1ax*_'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False   
+DEBUG = True
 
-ALLOWED_HOSTS = ['.pythonanywhere.com']
+#ALLOWED_HOSTS = ['.pythonanywhere.com']
 
-#ALLOWED_HOSTS = ['.pythonanywhere.com', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = ['.pythonanywhere.com', '127.0.0.1', 'localhost']
 
 
 # Application definition
@@ -124,7 +124,7 @@ SESSION_SAVE_EVERY_REQUEST = True  # Reset timer on every request
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = '/media/'
-#STATIC_URL = '/static/'   # add the leading slash
+STATIC_URL = '/static/'   # add the leading slash
 MEDIA_ROOT = BASE_DIR / 'media'
 
 LOGIN_REDIRECT_URL = '/dashboard/'

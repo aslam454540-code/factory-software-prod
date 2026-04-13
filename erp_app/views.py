@@ -21,11 +21,80 @@ from datetime import datetime, timedelta
 from calendar import monthrange, monthcalendar
 from django.utils import timezone
 
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import user_passes_test
+from django.utils.decorators import method_decorator
+
+
 from datetime import datetime, timedelta
 from django.db.models import Sum, Count, Avg
 
 from .models import *
 from .forms import *
+
+# Add these imports at the top of erp_app/views.py
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserCreationForm
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.urls import reverse_lazy
+from .mixins import SuperuserRequiredMixin
+from .forms import CustomUserChangeForm  # We'll create this form next
+# erp_app/views.py - Add these imports at the top
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse, reverse_lazy
+from django.views.generic import DetailView, CreateView, UpdateView, DeleteView
+from django.contrib import messages
+from .models import ProcessingEntry, DailyProcessingEntry
+from .forms import DailyProcessingEntryForm
+from .mixins import SuperuserRequiredMixin  # if you want superuser restriction, optional
+
+# Add these views after the imports
+class UserListView(SuperuserRequiredMixin, ListView):
+    """Display all normal users (non-superuser, non-staff)."""
+    model = User
+    template_name = 'users/list.html'
+    context_object_name = 'users'
+    queryset = User.objects.filter(is_superuser=False, is_staff=False).order_by('username')
+
+
+class UserCreateView(SuperuserRequiredMixin, CreateView):
+    """Create a new normal user."""
+    model = User
+    form_class = UserCreationForm
+    template_name = 'users/form.html'
+    success_url = reverse_lazy('user_list')
+
+    def form_valid(self, form):
+        # Ensure new user is not superuser/staff by default
+        response = super().form_valid(form)
+        self.object.is_superuser = False
+        self.object.is_staff = False
+        self.object.save()
+        return response
+
+
+class UserUpdateView(SuperuserRequiredMixin, UpdateView):
+    """Edit an existing user."""
+    model = User
+    form_class = CustomUserChangeForm  # Custom form to limit editable fields
+    template_name = 'users/form.html'
+    success_url = reverse_lazy('user_list')
+
+
+class UserDeleteView(SuperuserRequiredMixin, DeleteView):
+    """Delete a user."""
+    model = User
+    template_name = 'users/confirm_delete.html'
+    success_url = reverse_lazy('user_list')
+
+# erp_app/views.py
+class UserListView(SuperuserRequiredMixin, ListView):
+    """Display all users (superusers, staff, and normal users)."""
+    model = User
+    template_name = 'users/list.html'
+    context_object_name = 'users'
+    queryset = User.objects.all().order_by('username')   # Show all users
+
 
 # ==================== Authentication ====================
 def register(request):
@@ -38,6 +107,15 @@ def register(request):
     else:
         form = UserCreationForm()
     return render(request, 'registration/register.html', {'form': form})
+
+def superuser_required(view_func):
+    return user_passes_test(lambda u: u.is_superuser)(view_func)
+
+# For class‑based views
+class SuperuserRequiredMixin:
+    @method_decorator(user_passes_test(lambda u: u.is_superuser))
+    def dispatch(self, *args, **kwargs):
+        return super().dispatch(*args, **kwargs)
 
 @login_required
 def create_superuser(request):
@@ -561,6 +639,21 @@ def purchase_create(request):
         form = PurchaseEntryForm()
     return render(request, 'purchases/form.html', {'form': form})
 
+#erp_app/views.py
+from django.views.generic import DeleteView
+from django.urls import reverse_lazy
+from django.contrib import messages
+from .models import RawMaterial
+
+class RawMaterialDeleteView(DeleteView):
+    model = RawMaterial
+    template_name = 'raw_material/confirm_delete.html'
+    success_url = reverse_lazy('raw_material_list')  # adjust if your list URL name differs
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, "Raw material deleted successfully.")
+        return super().delete(request, *args, **kwargs)
+
 # ==================== Processing ====================
 @login_required
 def processing_list(request):
@@ -577,6 +670,98 @@ def processing_create(request):
     else:
         form = ProcessingEntryForm()
     return render(request, 'processing/form.html', {'form': form})
+
+
+# --- Processing Detail View with Daily Entries ---
+class ProcessingEntryDetailView(DetailView):
+    model = ProcessingEntry
+    template_name = 'processing/detail.html'
+    context_object_name = 'processing'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['daily_entries'] = self.object.daily_entries.all()
+        context['total_daily'] = self.object.total_daily_amount()
+        context['form'] = DailyProcessingEntryForm()  # for adding new daily entry
+        return context
+
+
+# --- Create Daily Processing Entry ---
+class DailyProcessingEntryCreateView(CreateView):
+    model = DailyProcessingEntry
+    form_class = DailyProcessingEntryForm
+
+    def form_valid(self, form):
+        processing_entry = get_object_or_404(ProcessingEntry, pk=self.kwargs['processing_pk'])
+        form.instance.processing_entry = processing_entry
+        response = super().form_valid(form)
+        # Update the processing_cost on the parent ProcessingEntry
+        total = processing_entry.total_daily_amount()
+        processing_entry.processing_cost = total
+        processing_entry.save()
+        messages.success(self.request, "Daily processing entry added.")
+        return response
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.kwargs['processing_pk']})
+
+
+# --- Update Daily Processing Entry ---
+class DailyProcessingEntryUpdateView(UpdateView):
+    model = DailyProcessingEntry
+    form_class = DailyProcessingEntryForm
+    template_name = 'processing/daily_form.html'
+
+    def get_success_url(self):
+        processing_entry = self.object.processing_entry
+        total = processing_entry.total_daily_amount()
+        processing_entry.processing_cost = total
+        processing_entry.save()
+        messages.success(self.request, "Daily entry updated.")
+        return reverse('processing_detail', kwargs={'pk': processing_entry.pk})
+
+
+# --- Delete Daily Processing Entry ---
+class DailyProcessingEntryDeleteView(DeleteView):
+    model = DailyProcessingEntry
+    template_name = 'processing/daily_confirm_delete.html'
+
+    def get_success_url(self):
+        processing_entry = self.object.processing_entry
+        total = processing_entry.total_daily_amount()
+        processing_entry.processing_cost = total
+        processing_entry.save()
+        messages.success(self.request, "Daily entry deleted.")
+        return reverse('processing_detail', kwargs={'pk': processing_entry.pk})
+
+
+from django.views.generic import UpdateView, DeleteView
+from django.urls import reverse_lazy
+from .models import ProcessingEntry
+from .forms import ProcessingEntryForm  # You likely already have this form
+
+class ProcessingEntryUpdateView(UpdateView):
+    model = ProcessingEntry
+    form_class = ProcessingEntryForm  # Use your existing form for ProcessingEntry
+    template_name = 'processing/form.html'  # Reuse the same form template as 'add'
+    success_url = reverse_lazy('processing_list')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Processing record updated successfully.")
+        return super().form_valid(form)
+
+
+class ProcessingEntryDeleteView(DeleteView):
+    model = ProcessingEntry
+    template_name = 'processing/confirm_delete.html'
+    success_url = reverse_lazy('processing_list')
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, "Processing record deleted successfully.")
+        return super().delete(request, *args, **kwargs)
+
+
+
 
 # ==================== Final Materials ====================
 @login_required

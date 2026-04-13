@@ -5,6 +5,27 @@ from .models import (
     Employee, Attendance, SalaryPayment, Leave, ExtraExpense
 )
 
+# erp_app/forms.py
+from django import forms
+from django.contrib.auth.forms import UserChangeForm
+from django.contrib.auth.models import User
+from django import forms
+from .models import DailyProcessingEntry
+
+class CustomUserChangeForm(UserChangeForm):
+    """Custom form for editing users - restricts fields shown."""
+    password = None  # Hide password field; use separate password change view if needed
+
+    class Meta:
+        model = User
+        fields = ('username', 'email', 'first_name', 'last_name', 'is_active')
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+
 class SponsorForm(forms.ModelForm):
     class Meta:
         model = Sponsor
@@ -80,6 +101,17 @@ class ProcessingEntryForm(forms.ModelForm):
     class Meta:
         model = ProcessingEntry
         fields = ['raw_material', 'raw_quantity_consumed', 'final_material_name', 'final_quantity_produced', 'processing_cost', 'date', 'notes']
+
+class DailyProcessingEntryForm(forms.ModelForm):
+    class Meta:
+        model = DailyProcessingEntry
+        fields = ['date', 'amount', 'notes']
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Enter amount'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Optional notes'}),
+        }
+
 
 class SaleEntryForm(forms.ModelForm):
     final_material = forms.ModelChoiceField(

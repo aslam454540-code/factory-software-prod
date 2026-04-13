@@ -29,7 +29,9 @@
                                     <th>Qty Produced</th>
                                     <th>Processing Cost</th>
                                     <th>Notes</th>
-                                 </thead>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 {% for entry in entries %}
                                 <tr>
@@ -40,10 +42,23 @@
                                     <td>{{ entry.final_quantity_produced }}</td>
                                     <td>{{ entry.processing_cost|default:0|floatformat:2 }}</td>
                                     <td>{{ entry.notes|truncatechars:50|default:"-" }}</td>
+                                    <td>
+                                        <a href="{% url 'processing_detail' entry.pk %}" class="btn btn-sm btn-info" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{% url 'processing_edit' entry.pk %}" class="btn btn-sm btn-warning" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="{% url 'processing_delete' entry.pk %}" class="btn btn-sm btn-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </td>
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted">No processing records found.{% endfor %}
+                                    <td colspan="8" class="text-center text-muted">No processing records found.</td>
+                                </tr>
+                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
