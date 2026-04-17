@@ -118,48 +118,56 @@ class PurchaseEntry(models.Model):
 class ProcessingEntry(models.Model):
     raw_material = models.ForeignKey(RawMaterial, on_delete=models.CASCADE)
     raw_quantity_consumed = models.DecimalField(max_digits=12, decimal_places=2)
-    final_material_name = models.CharField(max_length=200)
-    final_quantity_produced = models.DecimalField(max_digits=12, decimal_places=2)
     date = models.DateField(default=timezone.now)
     notes = models.TextField(blank=True)
-    processing_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0,
-                                          help_text="Cost incurred for this processing (e.g., labour, electricity)")
-
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        self.raw_material.current_stock -= self.raw_quantity_consumed
-        self.raw_material.save()
-        final_mat, created = FinalMaterial.objects.get_or_create(name=self.final_material_name)
-        final_mat.current_stock += self.final_quantity_produced
-        final_mat.save()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.raw_material.name} -> {self.final_material_name} - {self.date}"
+        return f"{self.raw_material.name} - {self.date}"
 
-    def total_daily_amount(self):
-        """Return the sum of all daily processing entries for this processing record."""
-        return self.daily_entries.aggregate(total=models.Sum('amount'))['total'] or 0
+    def total_processing_cost(self):
+        """Sum of all central daily costs."""
+        return self.central_daily_costs.aggregate(total=models.Sum('amount'))['total'] or 0
+
+class ProcessingOutput(models.Model):
+    processing_entry = models.ForeignKey(ProcessingEntry, on_delete=models.CASCADE, related_name='outputs')
+    final_material_name = models.CharField(max_length=200)
+    quantity_produced = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.final_material_name} ({self.quantity_produced})"
+
+    def total_daily_output(self):
+        """Sum of all daily output quantities for this material."""
+        from django.db.models import Sum
+        return self.daily_outputs.aggregate(total=Sum('quantity'))['total'] or 0
 
 
-class DailyProcessingEntry(models.Model):
-    processing_entry = models.ForeignKey(
-        ProcessingEntry,
-        on_delete=models.CASCADE,
-        related_name='daily_entries'
-    )
+
+
+class CentralDailyCost(models.Model):
+    processing_entry = models.ForeignKey('ProcessingEntry', on_delete=models.CASCADE, related_name='central_daily_costs')
     date = models.DateField()
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     notes = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['date']
-        verbose_name_plural = "Daily Processing Entries"
+        verbose_name_plural = "Central Daily Costs"
 
-    def __str__(self):
-        return f"{self.processing_entry} - {self.date} - {self.amount}"
+class DailyOutputEntry(models.Model):
+    processing_output = models.ForeignKey('ProcessingOutput', on_delete=models.CASCADE, related_name='daily_outputs')
+    date = models.DateField()
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+    notes = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        ordering = ['date']
+        verbose_name_plural = "Daily Output Entries"
 
 # ===================== FINAL MATERIAL =====================
 class FinalMaterial(models.Model):

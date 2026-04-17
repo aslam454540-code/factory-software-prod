@@ -1,46 +1,1147 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Sponsor - ERP System{% endblock %}
+{% block title %}Add New Sponsor | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-person-plus"></i>{% endblock %}
+{% block page_title %}Add New Sponsor{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sponsor_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to Sponsors
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">
-                        <i class="bi bi-person-plus-fill"></i>
-                        {% if form.instance.pk %}Edit{% else %}Add{% endif %} Sponsor
-                    </h2>
-                    <form method="post">
-                        {% csrf_token %}
-                        {% for field in form %}
-                            <div class="mb-3">
-                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                                {{ field }}
-                                {% if field.help_text %}
-                                    <div class="form-text text-muted">{{ field.help_text }}</div>
-                                {% endif %}
-                                {% if field.errors %}
-                                    <div class="text-danger small">
-                                        {{ field.errors|striptags }}
-                                    </div>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                        <div class="d-grid gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg">
-                                <i class="bi bi-save"></i> Save
-                            </button>
-                            <a href="{% url 'sponsor_list' %}" class="btn btn-secondary btn-lg">
-                                <i class="bi bi-x-circle"></i> Cancel
-                            </a>
-                        </div>
-                    </form>
+<div class="sponsor-form-wrapper">
+    <div class="container-fluid px-0">
+        <!-- Hero Header Section -->
+        <div class="hero-header mb-4">
+            <div class="hero-content">
+                <div class="hero-icon">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div class="hero-text">
+                    <h1 class="hero-title">Register New Sponsor</h1>
+                    <p class="hero-subtitle">Add a new sponsor to track profit/loss sharing and financial transactions</p>
+                </div>
+                <div class="hero-badge">
+                    <span class="badge-corporate">
+                        <i class="bi bi-building"></i> New Entry
+                    </span>
                 </div>
             </div>
         </div>
+
+        <!-- Main Form Card -->
+        <div class="corporate-card">
+            <form method="post" id="sponsorForm">
+                {% csrf_token %}
+
+                <!-- Progress Steps -->
+                <div class="form-progress">
+                    <div class="progress-steps">
+                        <div class="step-item active" data-step="1">
+                            <div class="step-circle">1</div>
+                            <div class="step-label">Basic Info</div>
+                        </div>
+                        <div class="step-item" data-step="2">
+                            <div class="step-circle">2</div>
+                            <div class="step-label">Financial</div>
+                        </div>
+                        <div class="step-item" data-step="3">
+                            <div class="step-circle">3</div>
+                            <div class="step-label">Investment</div>
+                        </div>
+                        <div class="step-item" data-step="4">
+                            <div class="step-circle">4</div>
+                            <div class="step-label">Review</div>
+                        </div>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" style="width: 25%"></div>
+                    </div>
+                </div>
+
+                <!-- Step 1: Basic Information -->
+                <div class="form-step active" data-step="1">
+                    <div class="form-section premium-section">
+                        <div class="section-header premium-header">
+                            <div class="header-left">
+                                <div class="section-icon premium-icon">
+                                    <i class="bi bi-building"></i>
+                                </div>
+                                <div>
+                                    <h3 class="section-title">Basic Information</h3>
+                                    <p class="section-desc">Enter the sponsor's personal and contact details</p>
+                                </div>
+                            </div>
+                            <div class="header-right">
+                                <span class="status-badge required">Required</span>
+                            </div>
+                        </div>
+
+                        <div class="section-content">
+                            <div class="row g-4">
+                                <div class="col-12">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.name.id_for_label }}" class="input-label required">
+                                            Sponsor Name
+                                        </label>
+                                        {{ form.name }}
+                                        {% if form.name.errors %}
+                                            <div class="error-message">{{ form.name.errors }}</div>
+                                        {% endif %}
+                                        <span class="input-hint">Full name of the sponsor or company name</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.contact_person.id_for_label }}" class="input-label">
+                                            Contact Person
+                                        </label>
+                                        {{ form.contact_person }}
+                                        <span class="input-hint">Primary contact person name</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.phone.id_for_label }}" class="input-label">
+                                            Phone Number
+                                        </label>
+                                        {{ form.phone }}
+                                        <span class="input-hint">Mobile or landline number</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.email.id_for_label }}" class="input-label">
+                                            Email Address
+                                        </label>
+                                        {{ form.email }}
+                                        <span class="input-hint">Optional but recommended</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.alternate_phone.id_for_label }}" class="input-label">
+                                            Alternate Phone
+                                        </label>
+                                        {{ form.alternate_phone }}
+                                        <span class="input-hint">Secondary contact number</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.address.id_for_label }}" class="input-label">
+                                            Address
+                                        </label>
+                                        {{ form.address }}
+                                        <span class="input-hint">Complete address for correspondence</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-next-step">
+                            Next Step <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Profit & Loss Sharing -->
+                <div class="form-step" data-step="2">
+                    <div class="form-section premium-section">
+                        <div class="section-header premium-header">
+                            <div class="header-left">
+                                <div class="section-icon premium-icon">
+                                    <i class="bi bi-percent"></i>
+                                </div>
+                                <div>
+                                    <h3 class="section-title">Profit & Loss Sharing</h3>
+                                    <p class="section-desc">Define the sponsor's share in business outcomes</p>
+                                </div>
+                            </div>
+                            <div class="header-right">
+                                <span class="status-badge required">Required</span>
+                            </div>
+                        </div>
+
+                        <div class="section-content">
+                            <div class="info-card premium-info mb-4">
+                                <div class="info-icon">
+                                    <i class="bi bi-info-circle-fill"></i>
+                                </div>
+                                <div class="info-content">
+                                    <strong>Important Information</strong>
+                                    <p>Profit and loss percentages determine how the sponsor participates in business outcomes. Percentages should be between 0-100%.</p>
+                                </div>
+                            </div>
+
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.profit_percentage.id_for_label }}" class="input-label required">
+                                            Profit Percentage
+                                        </label>
+                                        <div class="input-with-icon">
+                                            {{ form.profit_percentage }}
+                                            <span class="input-icon">%</span>
+                                        </div>
+                                        <span class="input-hint">Sponsor's share of profit (0-100%)</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="{{ form.loss_percentage.id_for_label }}" class="input-label required">
+                                            Loss Percentage
+                                        </label>
+                                        <div class="input-with-icon">
+                                            {{ form.loss_percentage }}
+                                            <span class="input-icon">%</span>
+                                        </div>
+                                        <span class="input-hint">Sponsor's share of loss (0-100%)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-prev-step">
+                            <i class="bi bi-arrow-left"></i> Previous
+                        </button>
+                        <button type="button" class="btn-next-step">
+                            Next Step <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Initial Investment -->
+                <div class="form-step" data-step="3">
+                    <div class="form-section premium-section">
+                        <div class="section-header premium-header">
+                            <div class="header-left">
+                                <div class="section-icon premium-icon">
+                                    <i class="bi bi-cash-stack"></i>
+                                </div>
+                                <div>
+                                    <h3 class="section-title">Initial Investment</h3>
+                                    <p class="section-desc">Record the sponsor's initial investment</p>
+                                </div>
+                            </div>
+                            <div class="header-right">
+                                <span class="status-badge optional">Optional</span>
+                            </div>
+                        </div>
+
+                        <div class="section-content">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="initialInvestment" class="input-label">
+                                            Investment Amount
+                                        </label>
+                                        <div class="input-with-icon">
+                                            <span class="input-icon left">₹</span>
+                                            <input type="number" name="initial_investment" id="initialInvestment" class="form-control premium-control" step="0.01" placeholder="0.00">
+                                        </div>
+                                        <span class="input-hint">Initial investment amount (if any)</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="input-group-corporate">
+                                        <label for="investmentDate" class="input-label">
+                                            Investment Date
+                                        </label>
+                                        <input type="date" name="investment_date" id="investmentDate" class="form-control premium-control" value="{% now 'Y-m-d' %}">
+                                        <span class="input-hint">Date of initial investment</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-prev-step">
+                            <i class="bi bi-arrow-left"></i> Previous
+                        </button>
+                        <button type="button" class="btn-next-step">
+                            Next Step <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Review & Submit -->
+                <div class="form-step" data-step="4">
+                    <div class="form-section premium-section">
+                        <div class="section-header premium-header">
+                            <div class="header-left">
+                                <div class="section-icon premium-icon">
+                                    <i class="bi bi-check2-circle"></i>
+                                </div>
+                                <div>
+                                    <h3 class="section-title">Review & Submit</h3>
+                                    <p class="section-desc">Verify all information before submitting</p>
+                                </div>
+                            </div>
+                            <div class="header-right">
+                                <span class="status-badge success">Ready</span>
+                            </div>
+                        </div>
+
+                        <div class="section-content">
+                            <div class="review-grid">
+                                <div class="review-card">
+                                    <div class="review-header">
+                                        <i class="bi bi-building"></i>
+                                        <h4>Basic Information</h4>
+                                    </div>
+                                    <div class="review-body">
+                                        <div class="review-item">
+                                            <span class="review-label">Sponsor Name:</span>
+                                            <span class="review-value" id="reviewName">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Contact Person:</span>
+                                            <span class="review-value" id="reviewContact">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Phone Number:</span>
+                                            <span class="review-value" id="reviewPhone">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Email Address:</span>
+                                            <span class="review-value" id="reviewEmail">—</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="review-card">
+                                    <div class="review-header">
+                                        <i class="bi bi-percent"></i>
+                                        <h4>Financial Settings</h4>
+                                    </div>
+                                    <div class="review-body">
+                                        <div class="review-item">
+                                            <span class="review-label">Profit Percentage:</span>
+                                            <span class="review-value" id="reviewProfit">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Loss Percentage:</span>
+                                            <span class="review-value" id="reviewLoss">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Investment Amount:</span>
+                                            <span class="review-value" id="reviewInvestment">—</span>
+                                        </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Investment Date:</span>
+                                            <span class="review-value" id="reviewInvestmentDate">—</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-prev-step">
+                            <i class="bi bi-arrow-left"></i> Previous
+                        </button>
+                        <button type="submit" class="btn-submit">
+                            <i class="bi bi-check-circle"></i> Register Sponsor
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Multi-step form functionality
+        const steps = document.querySelectorAll('.form-step');
+        const stepItems = document.querySelectorAll('.step-item');
+        const progressFill = document.querySelector('.progress-bar-fill');
+        let currentStep = 1;
+        const totalSteps = 4;
+
+        // Get form fields
+        const nameField = document.querySelector('#{{ form.name.id_for_label }}');
+        const contactField = document.querySelector('#{{ form.contact_person.id_for_label }}');
+        const phoneField = document.querySelector('#{{ form.phone.id_for_label }}');
+        const emailField = document.querySelector('#{{ form.email.id_for_label }}');
+        const profitField = document.querySelector('#{{ form.profit_percentage.id_for_label }}');
+        const lossField = document.querySelector('#{{ form.loss_percentage.id_for_label }}');
+        const investmentField = document.getElementById('initialInvestment');
+        const investmentDateField = document.getElementById('investmentDate');
+
+        function updateStep(step) {
+            // Update steps visibility
+            steps.forEach(s => {
+                if (parseInt(s.dataset.step) === step) {
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                }
+            });
+
+            // Update step indicators
+            stepItems.forEach((item, index) => {
+                const stepNum = index + 1;
+                if (stepNum < step) {
+                    item.classList.add('completed');
+                    item.classList.remove('active');
+                } else if (stepNum === step) {
+                    item.classList.add('active');
+                    item.classList.remove('completed');
+                } else {
+                    item.classList.remove('active', 'completed');
+                }
+            });
+
+            // Update progress bar
+            const progress = (step / totalSteps) * 100;
+            progressFill.style.width = `${progress}%`;
+            currentStep = step;
+
+            // Update review data when on step 4
+            if (step === 4) {
+                updateReviewData();
+            }
+
+            // Scroll to top
+            document.querySelector('.corporate-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function updateReviewData() {
+            document.getElementById('reviewName').textContent = nameField?.value || '—';
+            document.getElementById('reviewContact').textContent = contactField?.value || '—';
+            document.getElementById('reviewPhone').textContent = phoneField?.value || '—';
+            document.getElementById('reviewEmail').textContent = emailField?.value || '—';
+            document.getElementById('reviewProfit').textContent = (profitField?.value || '0') + '%';
+            document.getElementById('reviewLoss').textContent = (lossField?.value || '0') + '%';
+
+            const investment = investmentField?.value;
+            if (investment && parseFloat(investment) > 0) {
+                document.getElementById('reviewInvestment').textContent = '₹' + parseFloat(investment).toFixed(2);
+                document.getElementById('reviewInvestmentDate').textContent = investmentDateField?.value || 'Today';
+            } else {
+                document.getElementById('reviewInvestment').textContent = 'No investment';
+                document.getElementById('reviewInvestmentDate').textContent = '—';
+            }
+        }
+
+        function validateStep(step) {
+            let isValid = true;
+
+            if (step === 1) {
+                if (!nameField?.value.trim()) {
+                    nameField?.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    nameField?.classList.remove('is-invalid');
+                }
+            }
+
+            if (step === 2) {
+                let profit = parseFloat(profitField?.value) || 0;
+                let loss = parseFloat(lossField?.value) || 0;
+
+                if (profit > 100 || profit < 0) {
+                    profitField?.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    profitField?.classList.remove('is-invalid');
+                }
+
+                if (loss > 100 || loss < 0) {
+                    lossField?.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    lossField?.classList.remove('is-invalid');
+                }
+            }
+
+            return isValid;
+        }
+
+        function nextStep() {
+            if (validateStep(currentStep)) {
+                if (currentStep < totalSteps) {
+                    updateStep(currentStep + 1);
+                }
+            } else {
+                const firstError = document.querySelector('.is-invalid');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                updateStep(currentStep - 1);
+            }
+        }
+
+        // Event listeners for step navigation
+        document.querySelectorAll('.btn-next-step').forEach(btn => {
+            btn.addEventListener('click', nextStep);
+        });
+
+        document.querySelectorAll('.btn-prev-step').forEach(btn => {
+            btn.addEventListener('click', prevStep);
+        });
+
+        // Step indicator clicks
+        stepItems.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                const stepNum = index + 1;
+                if (stepNum < currentStep) {
+                    updateStep(stepNum);
+                } else if (stepNum > currentStep && validateStep(currentStep)) {
+                    updateStep(stepNum);
+                }
+            });
+        });
+
+        // Phone number formatting
+        if (phoneField) {
+            phoneField.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                if (value.length > 10) value = value.slice(0, 10);
+                if (value.length === 10) {
+                    value = value.replace(/(\d{5})(\d{5})/, '$1-$2');
+                }
+                e.target.value = value;
+            });
+        }
+
+        // Remove is-invalid on input
+        if (nameField) {
+            nameField.addEventListener('input', function() {
+                if (this.value.trim()) this.classList.remove('is-invalid');
+            });
+        }
+
+        if (profitField) {
+            profitField.addEventListener('input', function() {
+                let val = parseFloat(this.value) || 0;
+                if (val >= 0 && val <= 100) this.classList.remove('is-invalid');
+            });
+        }
+
+        if (lossField) {
+            lossField.addEventListener('input', function() {
+                let val = parseFloat(this.value) || 0;
+                if (val >= 0 && val <= 100) this.classList.remove('is-invalid');
+            });
+        }
+    });
+</script>
+
+<style>
+    /* Premium Corporate Styles */
+    .sponsor-form-wrapper {
+        max-width: 100%;
+        overflow-x: hidden;
+        padding: 0;
+    }
+
+    /* Hero Header */
+    .hero-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 24px;
+        padding: 32px 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+
+    .hero-content {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        position: relative;
+        z-index: 1;
+        flex-wrap: wrap;
+    }
+
+    .hero-icon {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        color: white;
+        backdrop-filter: blur(10px);
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .hero-text {
+        flex: 1;
+    }
+
+    .hero-title {
+        font-size: 32px;
+        font-weight: 800;
+        color: white;
+        margin: 0 0 8px 0;
+    }
+
+    .hero-subtitle {
+        font-size: 16px;
+        color: rgba(255, 255, 255, 0.9);
+        margin: 0;
+    }
+
+    .badge-corporate {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        padding: 10px 20px;
+        border-radius: 50px;
+        color: white;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Corporate Card */
+    .corporate-card {
+        background: white;
+        border-radius: 24px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Progress Steps */
+    .form-progress {
+        padding: 32px 40px 0 40px;
+        background: white;
+    }
+
+    .progress-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    .step-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        cursor: pointer;
+        position: relative;
+        z-index: 2;
+    }
+
+    .step-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 10px;
+        transition: all 0.3s;
+        border: 2px solid #e2e8f0;
+    }
+
+    .step-item.active .step-circle {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+        transform: scale(1.1);
+    }
+
+    .step-item.completed .step-circle {
+        background: #10b981;
+        color: white;
+        border-color: #10b981;
+    }
+
+    .step-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .step-item.active .step-label {
+        color: #3b82f6;
+    }
+
+    .step-item.completed .step-label {
+        color: #10b981;
+    }
+
+    .progress-bar-track {
+        height: 4px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 32px;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #10b981);
+        width: 0%;
+        transition: width 0.4s ease;
+    }
+
+    /* Form Steps */
+    .form-step {
+        display: none;
+        animation: slideIn 0.4s ease;
+    }
+
+    .form-step.active {
+        display: block;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Form Sections */
+    .form-section {
+        padding: 32px 40px;
+    }
+
+    .premium-section {
+        background: white;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .header-left {
+        display: flex;
+        gap: 16px;
+    }
+
+    .premium-icon {
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: #3b82f6;
+    }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 4px 0;
+    }
+
+    .section-desc {
+        font-size: 14px;
+        color: #64748b;
+        margin: 0;
+    }
+
+    .status-badge {
+        padding: 6px 14px;
+        border-radius: 50px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-badge.required {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .status-badge.optional {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-badge.success {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    /* Input Groups */
+    .input-group-corporate {
+        margin-bottom: 0;
+    }
+
+    .input-label {
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 8px;
+        font-size: 14px;
+        display: block;
+    }
+
+    .input-label.required::after {
+        content: '*';
+        color: #dc2626;
+        margin-left: 4px;
+    }
+
+    .premium-control {
+        border: 2px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 12px 16px;
+        transition: all 0.3s;
+        font-size: 14px;
+        width: 100%;
+    }
+
+    .premium-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    textarea.premium-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .input-with-icon {
+        position: relative;
+    }
+
+    .input-with-icon .premium-control {
+        padding-right: 45px;
+    }
+
+    .input-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-weight: 600;
+    }
+
+    .input-icon.left {
+        left: 14px;
+        right: auto;
+    }
+
+    .input-icon.left + .premium-control {
+        padding-left: 40px;
+        padding-right: 16px;
+    }
+
+    .input-hint {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 6px;
+        display: block;
+    }
+
+    /* Info Card */
+    .info-card {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 16px 20px;
+        display: flex;
+        gap: 16px;
+        border-left: 4px solid #3b82f6;
+    }
+
+    .premium-info {
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    }
+
+    .info-icon {
+        font-size: 24px;
+        color: #3b82f6;
+    }
+
+    .info-content strong {
+        display: block;
+        color: #1e40af;
+        margin-bottom: 4px;
+    }
+
+    .info-content p {
+        margin: 0;
+        font-size: 13px;
+        color: #475569;
+    }
+
+    /* Review Grid */
+    .review-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 24px;
+    }
+
+    .review-card {
+        background: #f8fafc;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+    .review-header {
+        background: white;
+        padding: 16px 20px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .review-header i {
+        font-size: 20px;
+        color: #3b82f6;
+    }
+
+    .review-header h4 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .review-body {
+        padding: 20px;
+    }
+
+    .review-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .review-item:last-child {
+        border-bottom: none;
+    }
+
+    .review-label {
+        font-size: 13px;
+        color: #64748b;
+    }
+
+    .review-value {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    /* Step Actions */
+    .step-actions {
+        display: flex;
+        gap: 16px;
+        justify-content: flex-end;
+        padding: 24px 40px 40px 40px;
+        border-top: 1px solid #e2e8f0;
+        background: #fafcff;
+    }
+
+    .btn-next-step, .btn-prev-step, .btn-submit {
+        padding: 12px 28px;
+        border-radius: 14px;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s;
+        cursor: pointer;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-next-step {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+    }
+
+    .btn-next-step:hover {
+        transform: translateX(4px);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-prev-step {
+        background: white;
+        color: #475569;
+        border: 2px solid #e2e8f0;
+    }
+
+    .btn-prev-step:hover {
+        transform: translateX(-4px);
+        background: #f8fafc;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    }
+
+    /* Error States */
+    .is-invalid {
+        border-color: #dc2626 !important;
+    }
+
+    .error-message {
+        color: #dc2626;
+        font-size: 11px;
+        margin-top: 4px;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .hero-header {
+            padding: 24px 28px;
+        }
+
+        .hero-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 28px;
+        }
+
+        .hero-title {
+            font-size: 24px;
+        }
+
+        .form-progress {
+            padding: 24px 24px 0 24px;
+        }
+
+        .form-section {
+            padding: 24px;
+        }
+
+        .step-actions {
+            padding: 20px 24px 24px 24px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .hero-content {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .progress-steps {
+            gap: 10px;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            font-size: 14px;
+        }
+
+        .step-label {
+            font-size: 10px;
+        }
+
+        .header-left {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .review-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .step-actions {
+            flex-direction: column;
+        }
+
+        .step-actions button {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .hero-header {
+            padding: 20px;
+        }
+
+        .form-progress {
+            padding: 20px 16px 0 16px;
+        }
+
+        .form-section {
+            padding: 20px 16px;
+        }
+
+        .step-actions {
+            padding: 16px;
+        }
+
+        .premium-control {
+            padding: 10px 14px;
+        }
+    }
+</style>
 {% endblock %}

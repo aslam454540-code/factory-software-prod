@@ -1,126 +1,223 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Sales - ERP System{% endblock %}
+{% block title %}Sales Records - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-cart-check"></i>{% endblock %}
+{% block page_title %}Sales Records{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sale_add' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle"></i> New Sale
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Summary Cards -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-6 col-lg-4">
-            <div class="card bg-primary text-white h-100 shadow-sm border-0 rounded-4">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title text-white-50">Total Revenue</h5>
-                            <p class="display-6 fw-bold mb-0">{{ total_revenue|floatformat:2 }}</p>
-                        </div>
-                        <i class="bi bi-currency-rupee fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="card bg-success text-white h-100 shadow-sm border-0 rounded-4">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title text-white-50">Total Sales</h5>
-                            <p class="display-6 fw-bold mb-0">{{ sales_count }}</p>
-                        </div>
-                        <i class="bi bi-cart-check fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="card bg-info text-white h-100 shadow-sm border-0 rounded-4">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h5 class="card-title text-white-50">Avg. Sale Value</h5>
-                            <p class="display-6 fw-bold mb-0">{{ avg_sale_value|floatformat:2 }}</p>
-                        </div>
-                        <i class="bi bi-graph-up fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="sales-list-container">
 
-    <!-- Sales List Card -->
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h2 class="mb-0" style="color: #0d6efd;">
-                            <i class="bi bi-cart-check"></i> Sales Records
-                        </h2>
-                        <a href="{% url 'sale_add' %}" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> New Sale
+    <!-- Filter Bar -->
+    <div class="card filter-card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ start_date|default:'' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ end_date|default:'' }}">
+                </div>
+                <div class="col-md-4">
+                    <div class="action-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-filter"></i> Apply Filter
+                        </button>
+                        <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
                         </a>
                     </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
-                    <!-- Filter Bar (optional) -->
-                    <form method="get" class="row g-3 mb-4 align-items-end">
-                        <div class="col-auto">
-                            <label for="start_date" class="form-label">From</label>
-                            <input type="date" name="start_date" id="start_date" class="form-control" value="{{ start_date }}">
-                        </div>
-                        <div class="col-auto">
-                            <label for="end_date" class="form-label">To</label>
-                            <input type="date" name="end_date" id="end_date" class="form-control" value="{{ end_date }}">
-                        </div>
-                        <div class="col-auto">
-                            <button type="submit" class="btn btn-secondary">Filter</button>
-                            <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary">Reset</a>
-                        </div>
-                    </form>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Final Material</th>
-                                    <th>Quantity</th>
-                                    <th>Unit Price</th>
-                                    <th>Total Revenue</th>
-                                    <th>Customer</th>
-                                    <th>Invoice No</th>
-                                    <th>Actions</th>
-                                 </thead>
-                            <tbody>
-                                {% for sale in sales %}
-                                <tr>
-                                    <td>{{ sale.date|date:"M d, Y" }}</td>
-                                    <td>{{ sale.final_material.name }} ({{ sale.final_material.unit }})</td>
-                                    <td>{{ sale.quantity }}</td>
-                                    <td>{{ sale.unit_price }}</td>
-                                    <td>{{ sale.total_revenue|floatformat:2 }}</td>
-                                    <td>{{ sale.customer_name|default:"-" }}</td>
-                                    <td>{{ sale.invoice_no|default:"-" }}</td>
-                                    <td>
-                                        {% if user.is_superuser %}
-                                        <a href="{% url 'sale_edit' sale.pk %}" class="btn btn-sm btn-warning" title="Edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a href="{% url 'sale_delete' sale.pk %}" class="btn btn-sm btn-danger" title="Delete">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted">No sales records found.{% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+    {% if sales %}
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Total Revenue</p>
+                    <h3>₹{{ total_revenue|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="bi bi-cart-check"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Total Sales</p>
+                    <h3>{{ sales_count }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <i class="bi bi-bar-chart"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Average Sale</p>
+                    <h3>₹{{ avg_sale_value|floatformat:2 }}</h3>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Sales Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>All Sales</h5>
+            <span class="badge badge-primary">{{ sales|length }} records</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Invoice #</th>
+                            <th>Customer</th>
+                            <th>Material</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                            {% if user.is_superuser %}
+                            <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in sales %}
+                        <tr>
+                            <td data-label="Date">
+                                <strong>{{ sale.date|date:"M d, Y" }}</strong>
+                            </td>
+                            <td data-label="Invoice #">
+                                {% if sale.invoice_no %}
+                                    <span class="badge badge-secondary">{{ sale.invoice_no }}</span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Customer">
+                                {{ sale.customer_name|default:"Walk-in Customer" }}
+                            </td>
+                            <td data-label="Material">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-cube text-success"></i>
+                                    {{ sale.final_material.name }}
+                                </div>
+                            </td>
+                            <td data-label="Quantity">
+                                {{ sale.quantity|floatformat:2 }}
+                            </td>
+                            <td data-label="Unit Price">
+                                ₹{{ sale.unit_price|floatformat:2 }}
+                            </td>
+                            <td data-label="Total">
+                                <span class="fw-bold text-success">₹{{ sale.total_revenue|floatformat:2 }}</span>
+                            </td>
+                            {% if user.is_superuser %}
+                            <td data-label="Actions">
+                                <div class="action-group">
+                                    <a href="{% url 'sale_edit' sale.pk %}" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'sale_delete' sale.pk %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this sale record?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle"></i> Showing {{ sales|length }} sales records
+                    {% if start_date or end_date %}
+                    <span class="ms-2">(Filtered)</span>
+                    {% endif %}
+                </small>
+                <a href="{% url 'sale_add' %}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> New Sale
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state-card">
+        <div class="empty-state-icon">
+            <i class="bi bi-cart-x"></i>
+        </div>
+        <h3>No Sales Records Found</h3>
+        <p>{% if start_date or end_date %}No sales match your filter criteria.{% else %}Start by recording your first sale.{% endif %}</p>
+        <a href="{% url 'sale_add' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle"></i> Record First Sale
+        </a>
+    </div>
+    {% endif %}
 </div>
+
+<!-- Page-specific Styles -->
+<style>
+    .sales-list-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .filter-card {
+        border: 1px solid var(--gray-light);
+    }
+
+    .empty-state-card {
+        text-align: center;
+        padding: var(--spacing-3xl) var(--spacing-xl);
+        background: var(--white);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-md);
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto var(--spacing-xl);
+        background: var(--success-light);
+        color: var(--success);
+        border-radius: var(--radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+    }
+
+    .empty-state-card h3 {
+        margin-bottom: var(--spacing-sm);
+        color: var(--dark);
+    }
+
+    .empty-state-card p {
+        color: var(--gray);
+        margin-bottom: var(--spacing-xl);
+    }
+</style>
 {% endblock %}

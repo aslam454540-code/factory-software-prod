@@ -1,25 +1,748 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Purchase Orders | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-cart"></i>{% endblock %}
+{% block page_title %}Purchase Orders{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'create_purchase_order' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle"></i> New Purchase Order
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <h2>Purchase Entries</h2>
-    <a href="{% url 'purchase_add' %}" class="btn btn-primary mb-3">Add Purchase</a>
-    <table class="table table-striped">
-        <thead>
-            <tr><th>Date</th><th>Raw Material</th><th>Quantity</th><th>Unit Price</th><th>Total Price</th><th>Invoice No</th></tr>
-        </thead>
-        <tbody>
-            {% for p in purchases %}
-            <tr>
-                <td>{{ p.date }}</td>
-                <td>{{ p.raw_material.name }}</td>
-                <td>{{ p.quantity }}</td>
-                <td>{{ p.unit_price }}</td>
-                <td>{{ p.total_price }}</td>
-                <td>{{ p.invoice_no }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="purchase-order-wrapper">
+    <div class="container-fluid px-0">
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-primary">
+                        <i class="bi bi-cart-check"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Orders</span>
+                        <h3 class="stat-number">{{ purchase_orders|length }}</h3>
+                        <span class="stat-trend text-success">
+                            <i class="bi bi-arrow-up"></i> All Time
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-success">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Value</span>
+                        <h3 class="stat-number">₹{{ total_value|floatformat:2 }}</h3>
+                        <span class="stat-trend">All Orders</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-warning">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Pending Orders</span>
+                        <h3 class="stat-number">{{ pending_count }}</h3>
+                        <span class="stat-trend text-warning">Awaiting</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-info">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Completed</span>
+                        <h3 class="stat-number">{{ completed_count }}</h3>
+                        <span class="stat-trend text-success">Delivered</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filter Bar -->
+        <div class="filter-bar-corporate mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-5 col-lg-4">
+                    <div class="search-box">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="searchOrder" class="form-control" placeholder="Search by PO number, supplier...">
+                    </div>
+                </div>
+                <div class="col-12 col-md-3 col-lg-2">
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <select id="paymentFilter" class="form-select">
+                        <option value="all">All Payment Methods</option>
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank Transfer</option>
+                        <option value="cheque">Cheque</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-12 col-lg-3 text-md-end">
+                    <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <i class="bi bi-eraser"></i> Clear Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Purchase Orders Grid -->
+        {% if purchase_orders %}
+        <div class="orders-grid">
+            <div class="row g-4" id="ordersGrid">
+                {% for order in purchase_orders %}
+                <div class="col-12 col-md-6 col-xl-4 order-item"
+                     data-po="{{ order.id }}"
+                     data-supplier="{{ order.supplier_name|lower }}"
+                     data-status="{{ order.status|lower }}"
+                     data-payment="{{ order.payment_method|lower }}">
+                    <div class="order-card-corporate">
+                        <div class="order-header">
+                            <div class="order-badge">
+                                <span class="po-number">PO #{{ order.id }}</span>
+                                <span class="status-badge status-{{ order.status|lower }}">
+                                    <i class="bi bi-{% if order.status == 'COMPLETED' %}check-circle{% elif order.status == 'PENDING' %}clock{% else %}x-circle{% endif %}"></i>
+                                    {{ order.status|default:"PENDING" }}
+                                </span>
+                            </div>
+                            <div class="order-date">
+                                <i class="bi bi-calendar3"></i>
+                                {{ order.order_date|date:"d M Y" }}
+                            </div>
+                        </div>
+
+                        <div class="order-body">
+                            <h5 class="supplier-name">{{ order.supplier_name }}</h5>
+
+                            <div class="order-details">
+                                <div class="detail-row">
+                                    <span class="detail-label">Payment Method:</span>
+                                    <span class="detail-value">
+                                        <i class="bi bi-{% if order.payment_method == 'CASH' %}cash-stack{% elif order.payment_method == 'BANK' %}bank2{% else %}credit-card{% endif %}"></i>
+                                        {{ order.get_payment_method_display }}
+                                    </span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Items Count:</span>
+                                    <span class="detail-value">{{ order.items.count }} items</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Subtotal:</span>
+                                    <span class="detail-value">₹{{ order.subtotal|floatformat:2 }}</span>
+                                </div>
+                                {% if order.discount_amount > 0 %}
+                                <div class="detail-row">
+                                    <span class="detail-label">Discount:</span>
+                                    <span class="detail-value text-danger">-₹{{ order.discount_amount|floatformat:2 }}</span>
+                                </div>
+                                {% endif %}
+                                {% if order.shipping_cost > 0 %}
+                                <div class="detail-row">
+                                    <span class="detail-label">Shipping:</span>
+                                    <span class="detail-value">+₹{{ order.shipping_cost|floatformat:2 }}</span>
+                                </div>
+                                {% endif %}
+                                <div class="detail-row total-row">
+                                    <span class="detail-label">Grand Total:</span>
+                                    <span class="detail-value total-amount">₹{{ order.grand_total|floatformat:2 }}</span>
+                                </div>
+                            </div>
+
+                            {% if order.notes %}
+                            <div class="order-notes">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>{{ order.notes|truncatechars:50 }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="order-footer">
+                            <a href="{% url 'purchase_order_detail' order.pk %}" class="btn-action btn-view" title="View Details">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'purchase_order_edit' order.pk %}" class="btn-action btn-edit" title="Edit">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <a href="{% url 'purchase_order_pdf' order.pk %}" class="btn-action btn-pdf" title="Download PDF" target="_blank">
+                                <i class="bi bi-file-pdf"></i> PDF
+                            </a>
+                            {% if user.is_superuser and order.status == 'PENDING' %}
+                            <button class="btn-action btn-delete" onclick="confirmDelete({{ order.pk }}, 'PO #{{ order.id }}')" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <!-- Empty State -->
+        <div class="empty-state-corporate">
+            <div class="empty-state-icon">
+                <i class="bi bi-cart"></i>
+            </div>
+            <h3>No Purchase Orders Found</h3>
+            <p>Get started by creating your first purchase order.</p>
+            <a href="{% url 'create_purchase_order' %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> Create Purchase Order
+            </a>
+        </div>
+        {% endif %}
+    </div>
 </div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-3">
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3 d-block"></i>
+                    <p>Are you sure you want to delete <strong id="deleteOrderName"></strong>?</p>
+                    <p class="text-muted small">This action cannot be undone. All associated items will also be deleted.</p>
+                </div>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-3">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteForm" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger px-4">Delete Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Search and Filter Functionality
+    function filterOrders() {
+        const searchTerm = document.getElementById('searchOrder').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const paymentFilter = document.getElementById('paymentFilter').value;
+
+        const orderItems = Array.from(document.querySelectorAll('.order-item'));
+        let visibleItems = [];
+
+        orderItems.forEach(item => {
+            const poNumber = item.dataset.po;
+            const supplier = item.dataset.supplier;
+            const status = item.dataset.status;
+            const payment = item.dataset.payment;
+
+            let show = true;
+
+            // Search filter
+            if (searchTerm && !poNumber.includes(searchTerm) && !supplier.includes(searchTerm)) {
+                show = false;
+            }
+
+            // Status filter
+            if (statusFilter !== 'all' && status !== statusFilter) {
+                show = false;
+            }
+
+            // Payment filter
+            if (paymentFilter !== 'all' && payment !== paymentFilter) {
+                show = false;
+            }
+
+            item.style.display = show ? '' : 'none';
+            if (show) visibleItems.push(item);
+        });
+
+        // Show/hide no results
+        const container = document.getElementById('ordersGrid');
+        const noResults = document.getElementById('noResultsMessage');
+
+        if (visibleItems.length === 0 && orderItems.length > 0) {
+            if (!noResults) {
+                const msg = document.createElement('div');
+                msg.id = 'noResultsMessage';
+                msg.className = 'col-12 text-center py-5';
+                msg.innerHTML = '<i class="bi bi-search fs-1 text-muted"></i><p class="mt-3">No purchase orders match your search criteria</p><button class="btn btn-link" onclick="clearFilters()">Clear Filters</button>';
+                container.appendChild(msg);
+            }
+        } else if (noResults) {
+            noResults.remove();
+        }
+    }
+
+    function clearFilters() {
+        document.getElementById('searchOrder').value = '';
+        document.getElementById('statusFilter').value = 'all';
+        document.getElementById('paymentFilter').value = 'all';
+        filterOrders();
+    }
+
+    // Delete confirmation
+    function confirmDelete(orderId, orderName) {
+        document.getElementById('deleteOrderName').textContent = orderName;
+        const deleteUrl = "{% url 'purchase_order_delete' 0 %}".replace('0', orderId);
+        document.getElementById('deleteForm').action = deleteUrl;
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // Event listeners
+    document.getElementById('searchOrder')?.addEventListener('keyup', filterOrders);
+    document.getElementById('statusFilter')?.addEventListener('change', filterOrders);
+    document.getElementById('paymentFilter')?.addEventListener('change', filterOrders);
+</script>
+
+<style>
+    /* Corporate Styles matching Sponsor Management */
+    .purchase-order-wrapper {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* Statistics Cards */
+    .stat-card-corporate {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .stat-card-corporate:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        color: white;
+    }
+
+    .bg-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .bg-success { background: linear-gradient(135deg, #10b981, #059669); }
+    .bg-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .bg-info { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: #64748b;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .stat-number {
+        font-size: 28px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .stat-trend {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    /* Filter Bar */
+    .filter-bar-corporate {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .search-box {
+        position: relative;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        z-index: 1;
+    }
+
+    .search-box input {
+        padding-left: 40px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        height: 44px;
+    }
+
+    .search-box input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-select {
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        height: 44px;
+    }
+
+    /* Order Cards */
+    .order-card-corporate {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .order-card-corporate:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    .order-header {
+        padding: 16px 20px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .order-badge {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .po-number {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 14px;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 50px;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-completed {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .status-cancelled {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .order-date {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .order-date i {
+        font-size: 12px;
+        margin-right: 4px;
+    }
+
+    .order-body {
+        padding: 16px 20px;
+        flex: 1;
+    }
+
+    .supplier-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 16px;
+    }
+
+    .order-details {
+        margin-bottom: 12px;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        font-size: 13px;
+    }
+
+    .detail-label {
+        color: #64748b;
+    }
+
+    .detail-value {
+        color: #475569;
+        font-weight: 500;
+    }
+
+    .detail-value i {
+        font-size: 12px;
+        margin-right: 4px;
+    }
+
+    .total-row {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
+
+    .total-amount {
+        font-size: 16px;
+        font-weight: 700;
+        color: #3b82f6;
+    }
+
+    .order-notes {
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .order-notes i {
+        color: #94a3b8;
+    }
+
+    .order-footer {
+        padding: 12px 20px 20px;
+        display: flex;
+        gap: 8px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 500;
+        text-align: center;
+        transition: all 0.2s;
+        border: 1px solid #e2e8f0;
+        background: white;
+        color: #475569;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-view {
+        color: #3b82f6;
+        border-color: #dbeafe;
+    }
+
+    .btn-view:hover {
+        background: #dbeafe;
+    }
+
+    .btn-edit {
+        color: #f59e0b;
+        border-color: #fed7aa;
+    }
+
+    .btn-edit:hover {
+        background: #fed7aa;
+    }
+
+    .btn-pdf {
+        color: #ef4444;
+        border-color: #fecaca;
+    }
+
+    .btn-pdf:hover {
+        background: #fecaca;
+    }
+
+    .btn-delete {
+        color: #dc2626;
+        border-color: #fecaca;
+        flex: 0 0 auto;
+        width: 40px;
+    }
+
+    .btn-delete:hover {
+        background: #fecaca;
+    }
+
+    /* Empty State */
+    .empty-state-corporate {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 24px;
+        background: #eff6ff;
+        color: #3b82f6;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+    }
+
+    .empty-state-corporate h3 {
+        font-size: 20px;
+        color: #0f172a;
+        margin-bottom: 8px;
+    }
+
+    .empty-state-corporate p {
+        color: #64748b;
+        margin-bottom: 24px;
+    }
+
+    /* Modal */
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .stat-number {
+            font-size: 24px;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stat-card-corporate {
+            padding: 16px;
+        }
+
+        .filter-bar-corporate {
+            padding: 16px;
+        }
+
+        .order-header {
+            padding: 12px 16px;
+        }
+
+        .order-body {
+            padding: 12px 16px;
+        }
+
+        .order-footer {
+            padding: 12px 16px 16px;
+        }
+
+        .btn-action span {
+            display: none;
+        }
+
+        .btn-action {
+            justify-content: center;
+        }
+
+        .btn-delete {
+            width: auto;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .stat-card-corporate {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            font-size: 20px;
+        }
+
+        .order-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .order-badge {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .detail-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .order-footer {
+            flex-wrap: wrap;
+        }
+    }
+</style>
 {% endblock %}

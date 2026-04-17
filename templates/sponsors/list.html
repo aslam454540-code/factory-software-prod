@@ -1,82 +1,776 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Sponsors - ERP System{% endblock %}
+{% block title %}Sponsor Management | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-people"></i>{% endblock %}
+{% block page_title %}Sponsor Management{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sponsor_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle"></i> Add New Sponsor
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h2 class="mb-0" style="color: #0d6efd;">Sponsors</h2>
-                        {% if user.is_superuser %}
-                        <a href="{% url 'sponsor_create' %}" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> Add Sponsor
-                        </a>
-                        {% endif %}
+<div class="sponsor-management-wrapper">
+    <div class="container-fluid px-0">
+        <!-- Statistics Cards Row -->
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-primary">
+                        <i class="bi bi-people-fill"></i>
                     </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Contact Person</th>
-                                    <th>Phone</th>
-                                    <th>Profit %</th>
-                                    <th>Loss %</th>
-                                    <th>Net P&L</th>
-                                    <th>Actions</th>
-                                 </thead>
-                            <tbody>
-                                {% for sponsor in sponsors %}
-                                <tr>
-                                    <td>{{ sponsor.name }}</td>
-                                    <td>{{ sponsor.contact_person }}</td>
-                                    <td>{{ sponsor.phone }}</td>
-                                    <td>{{ sponsor.profit_percentage }}%{% if sponsor.profit_percentage == 0 %} (inactive){% endif %}</td>
-                                    <td>{{ sponsor.loss_percentage }}%{% if sponsor.loss_percentage == 0 %} (inactive){% endif %}</td>
-                                    <td>
-                                        {% if sponsor.net_profit_loss >= 0 %}
-                                            <span class="text-success fw-bold">{{ sponsor.net_profit_loss }}</span>
-                                        {% else %}
-                                            <span class="text-danger fw-bold">{{ sponsor.net_profit_loss }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn btn-sm btn-info">
-                                            <i class="bi bi-eye"></i> View
-                                        </a>
-                                        {% if user.is_superuser %}
-                                        <a href="{% url 'sponsor_edit' sponsor.pk %}" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-pencil"></i> Edit
-                                        </a>
-                                        <a href="{% url 'sponsor_delete' sponsor.pk %}" class="btn btn-sm btn-danger">
-                                            <i class="bi bi-trash"></i> Delete
-                                        </a>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="7" class="text-center text-muted">No sponsors found.{% endfor %}
-                            </tbody>
-                            {% if total_net_pl is not None %}
-                            <tfoot class="table-secondary">
-                                <tr>
-                                    <td colspan="5" class="text-end fw-bold">Total Net P&L:</td>
-                                    <td class="fw-bold">{{ total_net_pl }}</td>
-                                    <td>
-                                </tr>
-                            </tfoot>
-                            {% endif %}
-                        </table>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Sponsors</span>
+                        <h3 class="stat-number">{{ sponsors|length }}</h3>
+                        <span class="stat-trend text-success">
+                            <i class="bi bi-arrow-up"></i> Active
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-success">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Profit/Loss</span>
+                        <h3 class="stat-number {% if total_net_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            ₹{{ total_net_pl|floatformat:2 }}
+                        </h3>
+                        <span class="stat-trend">Net Position</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-info">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Investment</span>
+                        <h3 class="stat-number">₹{{ total_investment|floatformat:2 }}</h3>
+                        <span class="stat-trend">All Sponsors</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-warning">
+                        <i class="bi bi-activity"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Active Rate</span>
+                        <h3 class="stat-number">{{ active_percentage }}%</h3>
+                        <span class="stat-trend text-success">Active Sponsors</span>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- Search and Filter Bar -->
+        <div class="filter-bar-corporate mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-5 col-lg-4">
+                    <div class="search-box">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="searchSponsor" class="form-control" placeholder="Search by name, phone or email...">
+                    </div>
+                </div>
+                <div class="col-12 col-md-3 col-lg-2">
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <select id="sortBy" class="form-select">
+                        <option value="name">Sort by Name</option>
+                        <option value="profit">Sort by Profit %</option>
+                        <option value="investment">Sort by Investment</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-12 col-lg-3 text-md-end">
+                    <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <i class="bi bi-eraser"></i> Clear Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sponsors Grid -->
+        {% if sponsors %}
+        <div class="sponsors-grid">
+            <div class="row g-4" id="sponsorsGrid">
+                {% for sponsor in sponsors %}
+                <div class="col-12 col-md-6 col-xl-4 sponsor-item"
+                     data-name="{{ sponsor.name|lower }}"
+                     data-phone="{{ sponsor.phone|default:'' }}"
+                     data-email="{{ sponsor.email|default:''|lower }}"
+                     data-status="{% if sponsor.is_active %}active{% else %}inactive{% endif %}"
+                     data-profit="{{ sponsor.profit_percentage }}"
+                     data-investment="{{ sponsor.total_invested }}">
+                    <div class="sponsor-card-corporate {% if not sponsor.is_active %}inactive-card{% endif %}">
+                        <div class="card-header-corporate">
+                            <div class="sponsor-avatar">
+                                {{ sponsor.name|first|upper }}
+                            </div>
+                            <div class="sponsor-info">
+                                <h5 class="sponsor-name">{{ sponsor.name }}</h5>
+                                <span class="sponsor-date">
+                                    <i class="bi bi-calendar3"></i> Joined: {{ sponsor.created_at|date:"M d, Y" }}
+                                </span>
+                            </div>
+                            <div class="status-badge {% if sponsor.is_active %}status-active{% else %}status-inactive{% endif %}">
+                                {% if sponsor.is_active %}Active{% else %}Inactive{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card-body-corporate">
+                            <div class="contact-info">
+                                {% if sponsor.contact_person %}
+                                <div class="info-row">
+                                    <i class="bi bi-person-badge"></i>
+                                    <span>{{ sponsor.contact_person }}</span>
+                                </div>
+                                {% endif %}
+                                {% if sponsor.phone %}
+                                <div class="info-row">
+                                    <i class="bi bi-telephone-fill"></i>
+                                    <span>{{ sponsor.phone }}</span>
+                                </div>
+                                {% endif %}
+                                {% if sponsor.email %}
+                                <div class="info-row">
+                                    <i class="bi bi-envelope-fill"></i>
+                                    <span>{{ sponsor.email|truncatechars:25 }}</span>
+                                </div>
+                                {% endif %}
+                                {% if sponsor.address %}
+                                <div class="info-row">
+                                    <i class="bi bi-geo-alt-fill"></i>
+                                    <span>{{ sponsor.address|truncatechars:30 }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="financial-stats">
+                                <div class="stat-item">
+                                    <span class="stat-title">Profit %</span>
+                                    <strong class="text-success">{{ sponsor.profit_percentage }}%</strong>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-title">Loss %</span>
+                                    <strong class="text-danger">{{ sponsor.loss_percentage }}%</strong>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-title">Net P/L</span>
+                                    <strong class="{% if sponsor.net_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        ₹{{ sponsor.net_profit_loss|floatformat:2 }}
+                                    </strong>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-title">Investment</span>
+                                    <strong class="text-primary">₹{{ sponsor.total_invested|floatformat:2 }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer-corporate">
+                            <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn-action btn-view" title="View Details">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'sponsor_edit' sponsor.pk %}" class="btn-action btn-edit" title="Edit">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <a href="{% url 'transaction_create' sponsor.pk %}" class="btn-action btn-transaction" title="Transactions">
+                                <i class="bi bi-clock-history"></i> History
+                            </a>
+                            {% if user.is_superuser %}
+                            <button class="btn-action btn-delete" onclick="confirmDelete({{ sponsor.pk }}, '{{ sponsor.name|escapejs }}')" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <!-- Empty State -->
+        <div class="empty-state-corporate">
+            <div class="empty-state-icon">
+                <i class="bi bi-people"></i>
+            </div>
+            <h3>No Sponsors Found</h3>
+            <p>Get started by adding your first sponsor to track profit and loss sharing.</p>
+            <a href="{% url 'sponsor_create' %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> Add First Sponsor
+            </a>
+        </div>
+        {% endif %}
     </div>
 </div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-3">
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3 d-block"></i>
+                    <p>Are you sure you want to delete <strong id="deleteSponsorName"></strong>?</p>
+                    <p class="text-muted small">This action cannot be undone. All associated transactions will also be deleted.</p>
+                </div>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-3">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteForm" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger px-4">Delete Sponsor</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Search and Filter Functionality
+    function filterSponsors() {
+        const searchTerm = document.getElementById('searchSponsor').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const sortBy = document.getElementById('sortBy').value;
+
+        const sponsorItems = Array.from(document.querySelectorAll('.sponsor-item'));
+        let visibleItems = [];
+
+        sponsorItems.forEach(item => {
+            const name = item.dataset.name;
+            const phone = item.dataset.phone;
+            const email = item.dataset.email;
+            const status = item.dataset.status;
+
+            let show = true;
+
+            // Search filter
+            if (searchTerm && !name.includes(searchTerm) && !phone.includes(searchTerm) && !email.includes(searchTerm)) {
+                show = false;
+            }
+
+            // Status filter
+            if (statusFilter !== 'all' && status !== statusFilter) {
+                show = false;
+            }
+
+            item.style.display = show ? '' : 'none';
+            if (show) visibleItems.push(item);
+        });
+
+        // Sorting
+        if (sortBy === 'name') {
+            visibleItems.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
+        } else if (sortBy === 'profit') {
+            visibleItems.sort((a, b) => parseFloat(b.dataset.profit) - parseFloat(a.dataset.profit));
+        } else if (sortBy === 'investment') {
+            visibleItems.sort((a, b) => parseFloat(b.dataset.investment) - parseFloat(a.dataset.investment));
+        }
+
+        // Reorder DOM
+        const container = document.getElementById('sponsorsGrid');
+        visibleItems.forEach(item => container.appendChild(item));
+
+        // Show/hide no results
+        const noResults = document.getElementById('noResultsMessage');
+        if (visibleItems.length === 0 && sponsorItems.length > 0) {
+            if (!noResults) {
+                const msg = document.createElement('div');
+                msg.id = 'noResultsMessage';
+                msg.className = 'col-12 text-center py-5';
+                msg.innerHTML = '<i class="bi bi-search fs-1 text-muted"></i><p class="mt-3">No sponsors match your search criteria</p><button class="btn btn-link" onclick="clearFilters()">Clear Filters</button>';
+                container.appendChild(msg);
+            }
+        } else if (noResults) {
+            noResults.remove();
+        }
+    }
+
+    function clearFilters() {
+        document.getElementById('searchSponsor').value = '';
+        document.getElementById('statusFilter').value = 'all';
+        document.getElementById('sortBy').value = 'name';
+        filterSponsors();
+    }
+
+    // Delete confirmation - FIXED URL
+    function confirmDelete(sponsorId, sponsorName) {
+        document.getElementById('deleteSponsorName').textContent = sponsorName;
+        // Fix: Use 'sponsors' with 's' to match URL pattern
+        const deleteUrl = "{% url 'sponsor_delete' 0 %}".replace('0', sponsorId);
+        document.getElementById('deleteForm').action = deleteUrl;
+
+        // Show modal
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // Event listeners
+    document.getElementById('searchSponsor')?.addEventListener('keyup', filterSponsors);
+    document.getElementById('statusFilter')?.addEventListener('change', filterSponsors);
+    document.getElementById('sortBy')?.addEventListener('change', filterSponsors);
+</script>
+
+<style>
+    /* Corporate Styles */
+    .sponsor-management-wrapper {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* Statistics Cards */
+    .stat-card-corporate {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .stat-card-corporate:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        color: white;
+    }
+
+    .bg-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .bg-success { background: linear-gradient(135deg, #10b981, #059669); }
+    .bg-info { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .bg-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: #64748b;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .stat-number {
+        font-size: 28px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .stat-trend {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    /* Filter Bar */
+    .filter-bar-corporate {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .search-box {
+        position: relative;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        z-index: 1;
+    }
+
+    .search-box input {
+        padding-left: 40px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        height: 44px;
+    }
+
+    .search-box input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-select {
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        height: 44px;
+    }
+
+    /* Sponsor Cards */
+    .sponsor-card-corporate {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sponsor-card-corporate:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    .inactive-card {
+        opacity: 0.75;
+        background: #f8fafc;
+    }
+
+    .card-header-corporate {
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .sponsor-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: 700;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .sponsor-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sponsor-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 4px 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sponsor-date {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    .sponsor-date i {
+        font-size: 11px;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 50px;
+        font-size: 11px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .status-active {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .status-inactive {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .card-body-corporate {
+        padding: 16px 20px;
+        flex: 1;
+    }
+
+    .contact-info {
+        margin-bottom: 16px;
+    }
+
+    .info-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: #475569;
+    }
+
+    .info-row i {
+        width: 18px;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    .financial-stats {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-title {
+        display: block;
+        font-size: 10px;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+
+    .stat-item strong {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .card-footer-corporate {
+        padding: 12px 20px 20px;
+        display: flex;
+        gap: 8px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 500;
+        text-align: center;
+        transition: all 0.2s;
+        border: 1px solid #e2e8f0;
+        background: white;
+        color: #475569;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-view {
+        color: #3b82f6;
+        border-color: #dbeafe;
+    }
+
+    .btn-view:hover {
+        background: #dbeafe;
+    }
+
+    .btn-edit {
+        color: #f59e0b;
+        border-color: #fed7aa;
+    }
+
+    .btn-edit:hover {
+        background: #fed7aa;
+    }
+
+    .btn-transaction {
+        color: #8b5cf6;
+        border-color: #ede9fe;
+    }
+
+    .btn-transaction:hover {
+        background: #ede9fe;
+    }
+
+    .btn-delete {
+        color: #ef4444;
+        border-color: #fecaca;
+        flex: 0 0 auto;
+        width: 40px;
+    }
+
+    .btn-delete:hover {
+        background: #fecaca;
+    }
+
+    /* Empty State */
+    .empty-state-corporate {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 24px;
+        background: #eff6ff;
+        color: #3b82f6;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+    }
+
+    .empty-state-corporate h3 {
+        font-size: 20px;
+        color: #0f172a;
+        margin-bottom: 8px;
+    }
+
+    .empty-state-corporate p {
+        color: #64748b;
+        margin-bottom: 24px;
+    }
+
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-header {
+        padding: 24px 24px 0 24px;
+    }
+
+    .modal-body {
+        padding: 20px 24px;
+    }
+
+    .modal-footer {
+        padding: 0 24px 24px 24px;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .stat-number {
+            font-size: 24px;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+        }
+
+        .financial-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stat-card-corporate {
+            padding: 16px;
+        }
+
+        .filter-bar-corporate {
+            padding: 16px;
+        }
+
+        .card-header-corporate {
+            padding: 16px;
+        }
+
+        .card-body-corporate {
+            padding: 12px 16px;
+        }
+
+        .card-footer-corporate {
+            padding: 12px 16px 16px;
+        }
+
+        .btn-action span {
+            display: none;
+        }
+
+        .btn-action {
+            justify-content: center;
+        }
+
+        .btn-delete {
+            width: auto;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .stat-card-corporate {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            font-size: 20px;
+        }
+
+        .card-header-corporate {
+            flex-wrap: wrap;
+        }
+
+        .status-badge {
+            margin-left: auto;
+        }
+
+        .financial-stats {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-title {
+            margin-bottom: 0;
+        }
+    }
+</style>
 {% endblock %}

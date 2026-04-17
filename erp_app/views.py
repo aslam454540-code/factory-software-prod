@@ -13,48 +13,37 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
-from django.db.models import Sum, Max, Q, Count, Case, When, Value, IntegerField, F
+from django.db.models import Sum, Count, Case, When, Value, IntegerField, Avg
 from django.db.models.functions import TruncMonth
 from django.forms import formset_factory
 from decimal import Decimal
 from datetime import datetime, timedelta
 from calendar import monthrange, monthcalendar
 from django.utils import timezone
-
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import user_passes_test
 from django.utils.decorators import method_decorator
+from django.contrib.auth.models import User
+from django.views.generic import (
+    ListView, CreateView, UpdateView, DeleteView, DetailView
+)
+from django.urls import reverse, reverse_lazy
+from django.forms import inlineformset_factory, modelformset_factory
 
-
-from datetime import datetime, timedelta
-from django.db.models import Sum, Count, Avg
+from datetime import date
+from django.db.models import Sum
 
 from .models import *
 from .forms import *
-
-# Add these imports at the top of erp_app/views.py
-from django.contrib.auth.models import User
-from django.contrib.auth.forms import UserCreationForm
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from django.urls import reverse_lazy
 from .mixins import SuperuserRequiredMixin
-from .forms import CustomUserChangeForm  # We'll create this form next
-# erp_app/views.py - Add these imports at the top
-from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse, reverse_lazy
-from django.views.generic import DetailView, CreateView, UpdateView, DeleteView
-from django.contrib import messages
-from .models import ProcessingEntry, DailyProcessingEntry
-from .forms import DailyProcessingEntryForm
-from .mixins import SuperuserRequiredMixin  # if you want superuser restriction, optional
 
-# Add these views after the imports
+
+# ==================== USER MANAGEMENT ====================
 class UserListView(SuperuserRequiredMixin, ListView):
-    """Display all normal users (non-superuser, non-staff)."""
+    """Display all users (superusers, staff, and normal users)."""
     model = User
     template_name = 'users/list.html'
     context_object_name = 'users'
-    queryset = User.objects.filter(is_superuser=False, is_staff=False).order_by('username')
+    queryset = User.objects.all().order_by('username')
 
 
 class UserCreateView(SuperuserRequiredMixin, CreateView):
@@ -65,7 +54,6 @@ class UserCreateView(SuperuserRequiredMixin, CreateView):
     success_url = reverse_lazy('user_list')
 
     def form_valid(self, form):
-        # Ensure new user is not superuser/staff by default
         response = super().form_valid(form)
         self.object.is_superuser = False
         self.object.is_staff = False
@@ -76,7 +64,7 @@ class UserCreateView(SuperuserRequiredMixin, CreateView):
 class UserUpdateView(SuperuserRequiredMixin, UpdateView):
     """Edit an existing user."""
     model = User
-    form_class = CustomUserChangeForm  # Custom form to limit editable fields
+    form_class = CustomUserChangeForm
     template_name = 'users/form.html'
     success_url = reverse_lazy('user_list')
 
@@ -87,16 +75,8 @@ class UserDeleteView(SuperuserRequiredMixin, DeleteView):
     template_name = 'users/confirm_delete.html'
     success_url = reverse_lazy('user_list')
 
-# erp_app/views.py
-class UserListView(SuperuserRequiredMixin, ListView):
-    """Display all users (superusers, staff, and normal users)."""
-    model = User
-    template_name = 'users/list.html'
-    context_object_name = 'users'
-    queryset = User.objects.all().order_by('username')   # Show all users
 
-
-# ==================== Authentication ====================
+# ==================== AUTHENTICATION ====================
 def register(request):
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
@@ -108,14 +88,16 @@ def register(request):
         form = UserCreationForm()
     return render(request, 'registration/register.html', {'form': form})
 
+
 def superuser_required(view_func):
     return user_passes_test(lambda u: u.is_superuser)(view_func)
 
-# For class‑based views
+
 class SuperuserRequiredMixin:
     @method_decorator(user_passes_test(lambda u: u.is_superuser))
     def dispatch(self, *args, **kwargs):
         return super().dispatch(*args, **kwargs)
+
 
 @login_required
 def create_superuser(request):
@@ -134,31 +116,42 @@ def create_superuser(request):
         form = UserCreationForm()
     return render(request, 'registration/create_superuser.html', {'form': form})
 
+
 @login_required
 def user_profile(request):
     return render(request, 'registration/profile.html', {'user': request.user})
 
+
 @login_required
 def dashboard(request):
-    deposits = SponsorTransaction.objects.filter(type='deposit').aggregate(Sum('amount'))['amount__sum'] or 0
-    credits = SponsorTransaction.objects.filter(type='credit').aggregate(Sum('amount'))['amount__sum'] or 0
+    # Sponsor funds
+    deposits = SponsorTransaction.objects.filter(type='deposit').aggregate(total=Sum('amount'))['total'] or 0
+    credits = SponsorTransaction.objects.filter(type='credit').aggregate(total=Sum('amount'))['total'] or 0
     net_sponsor_funds = deposits - credits
-    total_raw_purchased_value = PurchaseEntry.objects.aggregate(Sum('total_price'))['total_price__sum'] or 0
-    total_raw_consumed_quantity = ProcessingEntry.objects.aggregate(Sum('raw_quantity_consumed'))['raw_quantity_consumed__sum'] or 0
-    total_final_produced = ProcessingEntry.objects.aggregate(Sum('final_quantity_produced'))['final_quantity_produced__sum'] or 0
-    total_sales_revenue = SaleEntry.objects.aggregate(Sum('total_revenue'))['total_revenue__sum'] or 0
-    total_salaries_paid = SalaryPayment.objects.aggregate(Sum('amount'))['amount__sum'] or 0
-    total_extra_expenses = ExtraExpense.objects.aggregate(Sum('amount'))['amount__sum'] or 0
+
+    # Raw material
+    total_raw_purchased_value = PurchaseEntry.objects.aggregate(total=Sum('total_price'))['total'] or 0
+    total_raw_consumed_quantity = ProcessingEntry.objects.aggregate(total=Sum('raw_quantity_consumed'))['total'] or 0
+
+    # Final material produced
+    total_final_produced = ProcessingOutput.objects.aggregate(total=Sum('quantity_produced'))['total'] or 0
+
+    # Sales and expenses
+    total_sales_revenue = SaleEntry.objects.aggregate(total=Sum('total_revenue'))['total'] or 0
+    total_salaries_paid = SalaryPayment.objects.aggregate(total=Sum('amount'))['total'] or 0
+    total_extra_expenses = ExtraExpense.objects.aggregate(total=Sum('amount'))['total'] or 0
+
+    # Calculations
     total_expenses = total_raw_purchased_value + total_salaries_paid + total_extra_expenses
     profit_loss = total_sales_revenue - total_expenses
     cash_balance = net_sponsor_funds + total_sales_revenue - total_expenses
-    # Get the 5 most recent sales
-    recent_sales = SaleEntry.objects.all().order_by('-date')[:5]
 
-    # Get the 5 most recent purchase orders
-    recent_purchase_orders = PurchaseOrder.objects.all().order_by('-order_date')[:5]
+    # Recent activity
+    recent_sales = SaleEntry.objects.select_related('final_material').order_by('-date')[:5]
+    recent_purchase_orders = PurchaseOrder.objects.order_by('-order_date')[:5]
 
     context = {
+        'today': date.today(),
         'total_deposits': deposits,
         'total_credits': credits,
         'net_sponsor_funds': net_sponsor_funds,
@@ -168,19 +161,21 @@ def dashboard(request):
         'total_sales_revenue': total_sales_revenue,
         'total_salaries_paid': total_salaries_paid,
         'total_extra_expenses': total_extra_expenses,
+        'total_expenses': total_expenses,
         'profit_loss': profit_loss,
         'cash_balance': cash_balance,
-        'recent_sales': recent_sales,  # <-- add this line
+        'recent_sales': recent_sales,
         'recent_purchase_orders': recent_purchase_orders,
     }
     return render(request, 'dashboard.html', context)
 
-# ==================== Sponsors ====================
+# ==================== SPONSORS ====================
 @login_required
 def sponsor_list(request):
     sponsors = Sponsor.objects.all()
     total_net_pl = sum(sponsor.net_profit_loss() for sponsor in sponsors)
     return render(request, 'sponsors/list.html', {'sponsors': sponsors, 'total_net_pl': total_net_pl})
+
 
 @login_required
 def sponsor_create(request):
@@ -192,6 +187,7 @@ def sponsor_create(request):
     else:
         form = SponsorForm()
     return render(request, 'sponsors/form.html', {'form': form})
+
 
 @login_required
 def sponsor_edit(request, pk):
@@ -205,6 +201,7 @@ def sponsor_edit(request, pk):
         form = SponsorForm(instance=sponsor)
     return render(request, 'sponsors/form.html', {'form': form})
 
+
 @login_required
 def sponsor_delete(request, pk):
     sponsor = get_object_or_404(Sponsor, pk=pk)
@@ -215,11 +212,13 @@ def sponsor_delete(request, pk):
         return redirect('sponsor_list')
     return render(request, 'sponsors/confirm_delete.html', {'object': sponsor})
 
+
 @login_required
 def sponsor_detail(request, pk):
     sponsor = get_object_or_404(Sponsor, pk=pk)
     transactions = sponsor.transactions.all().order_by('-date')
     return render(request, 'sponsors/detail.html', {'sponsor': sponsor, 'transactions': transactions})
+
 
 @login_required
 def transaction_create(request, sponsor_pk):
@@ -235,14 +234,14 @@ def transaction_create(request, sponsor_pk):
         form = SponsorTransactionForm()
     return render(request, 'sponsors/transaction_form.html', {'form': form, 'sponsor': sponsor})
 
-# ==================== Sponsor Reports ====================
+
+# ==================== SPONSOR REPORTS ====================
 @login_required
 def sponsor_report_pdf(request, pk):
     sponsor = get_object_or_404(Sponsor, pk=pk)
     transactions = sponsor.transactions.all().order_by('-date')
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(letter), rightMargin=72, leftMargin=72, topMargin=72,
-                            bottomMargin=72)
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(letter), rightMargin=72, leftMargin=72, topMargin=72, bottomMargin=72)
     elements = []
     styles = getSampleStyleSheet()
     title_style = styles['Title']
@@ -250,11 +249,9 @@ def sponsor_report_pdf(request, pk):
     heading_style = styles['Heading2']
     normal_style = styles['Normal']
 
-    # Title
     elements.append(Paragraph(f"Sponsor Report: {sponsor.name}", title_style))
     elements.append(Spacer(1, 0.2 * inch))
 
-    # Sponsor details in two columns
     details_data = [
         ["Contact Person", sponsor.contact_person or "N/A"],
         ["Phone", sponsor.phone or "N/A"],
@@ -275,7 +272,6 @@ def sponsor_report_pdf(request, pk):
     elements.append(details_table)
     elements.append(Spacer(1, 0.2 * inch))
 
-    # Transactions table
     if transactions:
         data = [['Date', 'Type', 'Amount', 'Description']]
         for t in transactions:
@@ -315,12 +311,10 @@ def sponsor_report_excel(request, pk):
     ws = wb.active
     ws.title = f"Sponsor {sponsor.name}"
 
-    # Header
     ws['A1'] = f"Sponsor Report: {sponsor.name}"
     ws['A1'].font = Font(size=16, bold=True)
     ws.merge_cells('A1:D1')
 
-    # Sponsor info
     ws['A3'] = "Contact Person:"
     ws['B3'] = sponsor.contact_person or "N/A"
     ws['A4'] = "Phone:"
@@ -336,7 +330,6 @@ def sponsor_report_excel(request, pk):
     ws['A9'] = "Net Profit/Loss:"
     ws['B9'] = sponsor.net_profit_loss()
 
-    # Transactions header
     row = 11
     headers = ["Date", "Type", "Amount", "Description"]
     for col, header in enumerate(headers, start=1):
@@ -345,7 +338,6 @@ def sponsor_report_excel(request, pk):
         cell.fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")
         cell.alignment = Alignment(horizontal='center')
 
-    # Transactions data
     for t in transactions:
         row += 1
         ws.cell(row=row, column=1, value=t.date.strftime('%Y-%m-%d'))
@@ -353,13 +345,11 @@ def sponsor_report_excel(request, pk):
         ws.cell(row=row, column=3, value=float(t.amount))
         ws.cell(row=row, column=4, value=t.description or "")
         ws.cell(row=row, column=3).number_format = '#,##0.00'
-        # Color code positive/negative
         if t.type == 'debit':
             ws.cell(row=row, column=3).font = Font(color="FF0000")
         else:
             ws.cell(row=row, column=3).font = Font(color="008000")
 
-    # Auto-adjust columns
     for col in range(1, 5):
         max_length = 0
         column_letter = openpyxl.utils.get_column_letter(col)
@@ -377,7 +367,8 @@ def sponsor_report_excel(request, pk):
     wb.save(response)
     return response
 
-# ==================== Purchase Orders ====================
+
+# ==================== PURCHASE ORDERS ====================
 @login_required
 def create_purchase_order(request):
     ItemFormSet = formset_factory(PurchaseOrderItemForm, extra=1, can_delete=True)
@@ -414,6 +405,7 @@ def create_purchase_order(request):
         'formset': formset,
     })
 
+
 @login_required
 def purchase_order_list(request):
     start_date = request.GET.get('start_date')
@@ -430,6 +422,7 @@ def purchase_order_list(request):
     }
     return render(request, 'raw_material/purchase_order_list.html', context)
 
+
 @login_required
 def purchase_order_pdf(request, pk):
     order = get_object_or_404(PurchaseOrder, pk=pk)
@@ -441,20 +434,17 @@ def purchase_order_pdf(request, pk):
     title_style.fontSize = 16
     normal_style = styles['Normal']
 
-    # Company header
     elements.append(Paragraph("Asjad Brothers Metal Factory", title_style))
     elements.append(Paragraph("RAM Park, Ghaziabad (U.P.)", normal_style))
     elements.append(Paragraph("Established 2026", normal_style))
-    elements.append(Spacer(1, 0.2*inch))
+    elements.append(Spacer(1, 0.2 * inch))
 
-    # Order title
     elements.append(Paragraph(f"Purchase Order #{order.id}", title_style))
-    elements.append(Spacer(1, 0.1*inch))
+    elements.append(Spacer(1, 0.1 * inch))
     elements.append(Paragraph(f"Date: {order.order_date.strftime('%d %B %Y')}", normal_style))
     elements.append(Paragraph(f"Payment Method: {order.get_payment_method_display()}", normal_style))
-    elements.append(Spacer(1, 0.2*inch))
+    elements.append(Spacer(1, 0.2 * inch))
 
-    # Items table
     data = [['Item', 'Quantity', 'Unit', 'Unit Price', 'Total']]
     for item in order.items.all():
         data.append([
@@ -468,18 +458,18 @@ def purchase_order_pdf(request, pk):
     data.append(['', '', '', 'GST (18%):', f"Rs. {order.vat:,.2f}"])
     data.append(['', '', '', 'Grand Total:', f"Rs. {order.grand_total:,.2f}"])
 
-    table = Table(data, colWidths=[2.5*inch, 1*inch, 0.8*inch, 1.2*inch, 1.5*inch])
+    table = Table(data, colWidths=[2.5 * inch, 1 * inch, 0.8 * inch, 1.2 * inch, 1.5 * inch])
     table.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,0), colors.grey),
-        ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-        ('GRID', (0,0), (-1,-1), 0.5, colors.black),
-        ('FONTNAME', (0,0), (-1,-1), 'Helvetica'),
-        ('FONTSIZE', (0,0), (-1,-1), 9),
-        ('BACKGROUND', (0,-3), (-1,-1), colors.lightgrey),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+        ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+        ('FONTSIZE', (0, 0), (-1, -1), 9),
+        ('BACKGROUND', (0, -3), (-1, -1), colors.lightgrey),
     ]))
     elements.append(table)
-    elements.append(Spacer(1, 0.3*inch))
+    elements.append(Spacer(1, 0.3 * inch))
     elements.append(Paragraph("Thank you for your business!", normal_style))
 
     doc.build(elements)
@@ -488,6 +478,7 @@ def purchase_order_pdf(request, pk):
     response['Content-Disposition'] = f'attachment; filename="purchase_order_{order.id}.pdf"'
     return response
 
+
 @login_required
 def purchase_order_excel(request, pk):
     order = get_object_or_404(PurchaseOrder, pk=pk)
@@ -495,7 +486,6 @@ def purchase_order_excel(request, pk):
     ws = wb.active
     ws.title = f"PO_{order.id}"
 
-    # Company header
     ws['A1'] = "Asjad Brothers Metal Factory"
     ws['A1'].font = Font(size=16, bold=True)
     ws.merge_cells('A1:E1')
@@ -504,13 +494,11 @@ def purchase_order_excel(request, pk):
     ws['A3'] = "Established 2026"
     ws.merge_cells('A3:E3')
 
-    # Order details
     ws['A5'] = f"Purchase Order #{order.id}"
     ws['A5'].font = Font(size=14, bold=True)
     ws['A6'] = f"Date: {order.order_date.strftime('%d %B %Y')}"
     ws['A7'] = f"Payment: {order.get_payment_method_display()}"
 
-    # Items header
     row = 9
     headers = ['Item', 'Quantity', 'Unit', 'Unit Price', 'Total']
     for col, header in enumerate(headers, start=1):
@@ -519,7 +507,6 @@ def purchase_order_excel(request, pk):
         cell.fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")
         cell.alignment = Alignment(horizontal='center')
 
-    # Items data
     for item in order.items.all():
         row += 1
         ws.cell(row=row, column=1, value=item.item_name)
@@ -530,7 +517,6 @@ def purchase_order_excel(request, pk):
         ws.cell(row=row, column=4).number_format = '#,##0.00'
         ws.cell(row=row, column=5).number_format = '#,##0.00'
 
-    # Totals
     row += 2
     ws.cell(row=row, column=4, value="Subtotal:")
     ws.cell(row=row, column=5, value=float(order.subtotal))
@@ -545,7 +531,6 @@ def purchase_order_excel(request, pk):
     ws.cell(row=row, column=5).font = Font(bold=True)
     ws.cell(row=row, column=5).number_format = '#,##0.00'
 
-    # Adjust column widths
     for col in range(1, 6):
         ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 20
 
@@ -553,6 +538,28 @@ def purchase_order_excel(request, pk):
     response['Content-Disposition'] = f'attachment; filename="purchase_order_{order.id}.xlsx"'
     wb.save(response)
     return response
+
+
+class PurchaseOrderUpdateView(UpdateView):
+    model = PurchaseOrder
+    form_class = PurchaseOrderForm
+    template_name = 'raw_material/purchase_order.html'
+    success_url = reverse_lazy('purchase_order_list')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Purchase order updated successfully.")
+        return super().form_valid(form)
+
+
+class PurchaseOrderDeleteView(DeleteView):
+    model = PurchaseOrder
+    template_name = 'raw_material/confirm_delete.html'
+    success_url = reverse_lazy('purchase_order_list')
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, "Purchase order deleted successfully.")
+        return super().delete(request, *args, **kwargs)
+
 
 @login_required
 def stock_list(request):
@@ -564,11 +571,13 @@ def stock_list(request):
         material.last_purchase_date = latest_purchase.purchase_order.order_date if latest_purchase else None
     return render(request, 'raw_material/stock_list.html', {'materials': materials})
 
-# ==================== Raw Materials (old purchase entries) ====================
+
+# ==================== RAW MATERIALS (LEGACY) ====================
 @login_required
 def raw_material_list(request):
     materials = RawMaterial.objects.all()
     return render(request, 'raw_material/list.html', {'materials': materials})
+
 
 @login_required
 def raw_material_create(request):
@@ -580,6 +589,7 @@ def raw_material_create(request):
     else:
         form = RawMaterialForm()
     return render(request, 'raw_material/form.html', {'form': form})
+
 
 @login_required
 def raw_material_edit(request, pk):
@@ -595,13 +605,16 @@ def raw_material_edit(request, pk):
         form = RawMaterialForm(instance=material)
     return render(request, 'raw_material/form.html', {'form': form})
 
-@login_required
-def raw_material_delete(request, pk):
-    material = get_object_or_404(RawMaterial, pk=pk)
-    if request.method == 'POST':
-        material.delete()
-        return redirect('raw_material_list')
-    return render(request, 'raw_material/confirm_delete.html', {'object': material})
+
+class RawMaterialDeleteView(SuperuserRequiredMixin, DeleteView):
+    model = RawMaterial
+    template_name = 'raw_material/confirm_delete.html'
+    success_url = reverse_lazy('raw_material_list')
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, "Raw material deleted successfully.")
+        return super().delete(request, *args, **kwargs)
+
 
 @login_required
 def raw_materials_combined(request):
@@ -614,11 +627,13 @@ def raw_materials_combined(request):
         'material_purchases': material_purchases,
     })
 
-# ==================== Purchases (old) ====================
+
+# ==================== PURCHASES (LEGACY) ====================
 @login_required
 def purchase_list(request):
     purchases = PurchaseEntry.objects.all().order_by('-date')
     return render(request, 'purchases/list.html', {'purchases': purchases})
+
 
 @login_required
 def purchase_create(request):
@@ -639,116 +654,84 @@ def purchase_create(request):
         form = PurchaseEntryForm()
     return render(request, 'purchases/form.html', {'form': form})
 
-#erp_app/views.py
-from django.views.generic import DeleteView
-from django.urls import reverse_lazy
-from django.contrib import messages
-from .models import RawMaterial
-
-class RawMaterialDeleteView(DeleteView):
-    model = RawMaterial
-    template_name = 'raw_material/confirm_delete.html'
-    success_url = reverse_lazy('raw_material_list')  # adjust if your list URL name differs
-
-    def delete(self, request, *args, **kwargs):
-        messages.success(request, "Raw material deleted successfully.")
-        return super().delete(request, *args, **kwargs)
-
-# ==================== Processing ====================
+# ==================== PROCESSING ====================
 @login_required
 def processing_list(request):
     entries = ProcessingEntry.objects.all().order_by('-date')
     return render(request, 'processing/list.html', {'entries': entries})
 
+
 @login_required
 def processing_create(request):
+    OutputFormSet = inlineformset_factory(
+        ProcessingEntry, ProcessingOutput,
+        form=ProcessingOutputForm, extra=1, can_delete=True
+    )
     if request.method == 'POST':
         form = ProcessingEntryForm(request.POST)
         if form.is_valid():
-            form.save()
-            return redirect('processing_list')
+            processing_entry = form.save(commit=False)
+            formset = OutputFormSet(request.POST, instance=processing_entry)
+            if formset.is_valid():
+                processing_entry.save()
+                formset.save()
+                for output in processing_entry.outputs.all():
+                    fm, _ = FinalMaterial.objects.get_or_create(name=output.final_material_name)
+                    fm.current_stock += output.quantity_produced
+                    fm.save()
+                processing_entry.raw_material.current_stock -= processing_entry.raw_quantity_consumed
+                processing_entry.raw_material.save()
+                messages.success(request, "Processing record created.")
+                return redirect('processing_list')
     else:
         form = ProcessingEntryForm()
-    return render(request, 'processing/form.html', {'form': form})
+        formset = OutputFormSet()
+    return render(request, 'processing/form.html', {'form': form, 'formset': formset})
 
-
-# --- Processing Detail View with Daily Entries ---
-class ProcessingEntryDetailView(DetailView):
-    model = ProcessingEntry
-    template_name = 'processing/detail.html'
-    context_object_name = 'processing'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['daily_entries'] = self.object.daily_entries.all()
-        context['total_daily'] = self.object.total_daily_amount()
-        context['form'] = DailyProcessingEntryForm()  # for adding new daily entry
-        return context
-
-
-# --- Create Daily Processing Entry ---
-class DailyProcessingEntryCreateView(CreateView):
-    model = DailyProcessingEntry
-    form_class = DailyProcessingEntryForm
-
-    def form_valid(self, form):
-        processing_entry = get_object_or_404(ProcessingEntry, pk=self.kwargs['processing_pk'])
-        form.instance.processing_entry = processing_entry
-        response = super().form_valid(form)
-        # Update the processing_cost on the parent ProcessingEntry
-        total = processing_entry.total_daily_amount()
-        processing_entry.processing_cost = total
-        processing_entry.save()
-        messages.success(self.request, "Daily processing entry added.")
-        return response
-
-    def get_success_url(self):
-        return reverse('processing_detail', kwargs={'pk': self.kwargs['processing_pk']})
-
-
-# --- Update Daily Processing Entry ---
-class DailyProcessingEntryUpdateView(UpdateView):
-    model = DailyProcessingEntry
-    form_class = DailyProcessingEntryForm
-    template_name = 'processing/daily_form.html'
-
-    def get_success_url(self):
-        processing_entry = self.object.processing_entry
-        total = processing_entry.total_daily_amount()
-        processing_entry.processing_cost = total
-        processing_entry.save()
-        messages.success(self.request, "Daily entry updated.")
-        return reverse('processing_detail', kwargs={'pk': processing_entry.pk})
-
-
-# --- Delete Daily Processing Entry ---
-class DailyProcessingEntryDeleteView(DeleteView):
-    model = DailyProcessingEntry
-    template_name = 'processing/daily_confirm_delete.html'
-
-    def get_success_url(self):
-        processing_entry = self.object.processing_entry
-        total = processing_entry.total_daily_amount()
-        processing_entry.processing_cost = total
-        processing_entry.save()
-        messages.success(self.request, "Daily entry deleted.")
-        return reverse('processing_detail', kwargs={'pk': processing_entry.pk})
-
-
-from django.views.generic import UpdateView, DeleteView
-from django.urls import reverse_lazy
-from .models import ProcessingEntry
-from .forms import ProcessingEntryForm  # You likely already have this form
 
 class ProcessingEntryUpdateView(UpdateView):
     model = ProcessingEntry
-    form_class = ProcessingEntryForm  # Use your existing form for ProcessingEntry
-    template_name = 'processing/form.html'  # Reuse the same form template as 'add'
+    form_class = ProcessingEntryForm
+    template_name = 'processing/form.html'
     success_url = reverse_lazy('processing_list')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        OutputFormSet = inlineformset_factory(
+            ProcessingEntry, ProcessingOutput,
+            form=ProcessingOutputForm, extra=1, can_delete=True
+        )
+        if self.request.POST:
+            context['formset'] = OutputFormSet(self.request.POST, instance=self.object)
+        else:
+            context['formset'] = OutputFormSet(instance=self.object)
+        return context
+
     def form_valid(self, form):
-        messages.success(self.request, "Processing record updated successfully.")
-        return super().form_valid(form)
+        context = self.get_context_data()
+        formset = context['formset']
+        if formset.is_valid():
+            old_entry = ProcessingEntry.objects.get(pk=self.object.pk)
+            old_entry.raw_material.current_stock += old_entry.raw_quantity_consumed
+            old_entry.raw_material.save()
+            for old_out in old_entry.outputs.all():
+                fm = FinalMaterial.objects.get(name=old_out.final_material_name)
+                fm.current_stock -= old_out.quantity_produced
+                fm.save()
+
+            self.object = form.save()
+            formset.instance = self.object
+            formset.save()
+
+            self.object.raw_material.current_stock -= self.object.raw_quantity_consumed
+            self.object.raw_material.save()
+            for out in self.object.outputs.all():
+                fm, _ = FinalMaterial.objects.get_or_create(name=out.final_material_name)
+                fm.current_stock += out.quantity_produced
+                fm.save()
+            messages.success(self.request, "Processing record updated.")
+            return super().form_valid(form)
+        return self.form_invalid(form)
 
 
 class ProcessingEntryDeleteView(DeleteView):
@@ -757,17 +740,204 @@ class ProcessingEntryDeleteView(DeleteView):
     success_url = reverse_lazy('processing_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(request, "Processing record deleted successfully.")
+        self.object = self.get_object()
+        self.object.raw_material.current_stock += self.object.raw_quantity_consumed
+        self.object.raw_material.save()
+        for output in self.object.outputs.all():
+            fm = FinalMaterial.objects.get(name=output.final_material_name)
+            fm.current_stock -= output.quantity_produced
+            fm.save()
+        messages.success(request, "Processing record deleted.")
         return super().delete(request, *args, **kwargs)
 
 
+class ProcessingEntryDetailView(DetailView):
+    model = ProcessingEntry
+    template_name = 'processing/detail.html'
+    context_object_name = 'processing'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['outputs'] = self.object.outputs.all()
+        context['output_form'] = ProcessingOutputForm()
+        context['daily_output_form'] = DailyOutputEntryForm()
+        context['central_cost_form'] = CentralDailyCostForm()
+        context['central_costs'] = self.object.central_daily_costs.all()
+        return context
 
 
-# ==================== Final Materials ====================
+# --- Add Output to Existing Processing Entry ---
+@login_required
+def add_processing_output(request, pk):
+    processing_entry = get_object_or_404(ProcessingEntry, pk=pk)
+    if request.method == 'POST':
+        form = ProcessingOutputForm(request.POST)
+        if form.is_valid():
+            output = form.save(commit=False)
+            output.processing_entry = processing_entry
+            output.quantity_produced = 0  # Set default to 0
+            output.save()
+            # Final material stock will build from daily outputs
+            messages.success(request, f"Output '{output.final_material_name}' added.")
+    return redirect('processing_detail', pk=pk)
+
+# --- Edit/Delete Outputs ---
+class ProcessingOutputUpdateView(UpdateView):
+    model = ProcessingOutput
+    form_class = ProcessingOutputForm
+    template_name = 'processing/output_form.html'
+
+    def form_valid(self, form):
+        old_output = self.get_object()
+        old_total = old_output.total_daily_output()
+        old_name = old_output.final_material_name
+
+        response = super().form_valid(form)
+
+        new_output = self.object
+        new_total = new_output.total_daily_output()
+        new_name = new_output.final_material_name
+
+        # Handle name change
+        if old_name != new_name:
+            # Remove from old material
+            old_fm = FinalMaterial.objects.get(name=old_name)
+            old_fm.current_stock -= old_total
+            old_fm.save()
+            # Add to new material
+            new_fm, _ = FinalMaterial.objects.get_or_create(name=new_name)
+            new_fm.current_stock += new_total
+            new_fm.save()
+        else:
+            # Same name, just adjust quantity
+            difference = new_total - old_total
+            if difference != 0:
+                fm = FinalMaterial.objects.get(name=new_name)
+                fm.current_stock += difference
+                fm.save()
+
+        messages.success(self.request, "Output updated.")
+        return response
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_entry.pk})
+
+
+class ProcessingOutputDeleteView(DeleteView):
+    model = ProcessingOutput
+    template_name = 'processing/output_confirm_delete.html'
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_entry.pk})
+
+    def delete(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        fm = FinalMaterial.objects.get(name=self.object.final_material_name)
+        fm.current_stock -= self.object.quantity_produced
+        fm.save()
+        messages.success(request, f"Output '{self.object.final_material_name}' deleted.")
+        return super().delete(request, *args, **kwargs)
+
+
+# --- Daily Output Entries (per output material) ---
+class DailyOutputEntryCreateView(CreateView):
+    model = DailyOutputEntry
+    form_class = DailyOutputEntryForm
+
+    def form_valid(self, form):
+        output = get_object_or_404(ProcessingOutput, pk=self.kwargs['output_pk'])
+        form.instance.processing_output = output
+        response = super().form_valid(form)
+
+        # Update Final Materials stock
+        fm, _ = FinalMaterial.objects.get_or_create(name=output.final_material_name)
+        fm.current_stock += form.instance.quantity
+        fm.save()
+
+        return response
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_output.processing_entry.pk})
+
+
+class DailyOutputEntryUpdateView(UpdateView):
+    model = DailyOutputEntry
+    form_class = DailyOutputEntryForm
+    template_name = 'processing/daily_output_form.html'
+
+    def form_valid(self, form):
+        old_quantity = self.get_object().quantity
+        response = super().form_valid(form)
+        new_quantity = form.instance.quantity
+        difference = new_quantity - old_quantity
+
+        if difference != 0:
+            output = self.object.processing_output
+            fm = FinalMaterial.objects.get(name=output.final_material_name)
+            fm.current_stock += difference
+            fm.save()
+
+        return response
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_output.processing_entry.pk})
+
+
+class DailyOutputEntryDeleteView(DeleteView):
+    model = DailyOutputEntry
+    template_name = 'processing/daily_output_confirm_delete.html'
+
+    def delete(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        output = self.object.processing_output
+
+        # Subtract from Final Materials stock
+        fm = FinalMaterial.objects.get(name=output.final_material_name)
+        fm.current_stock -= self.object.quantity
+        fm.save()
+
+        messages.success(request, "Daily output deleted.")
+        return super().delete(request, *args, **kwargs)
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_output.processing_entry.pk})
+
+# --- Central Daily Costs ---
+class CentralDailyCostCreateView(CreateView):
+    model = CentralDailyCost
+    form_class = CentralDailyCostForm
+
+    def form_valid(self, form):
+        processing_entry = get_object_or_404(ProcessingEntry, pk=self.kwargs['pk'])
+        form.instance.processing_entry = processing_entry
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.kwargs['pk']})
+
+
+class CentralDailyCostUpdateView(UpdateView):
+    model = CentralDailyCost
+    form_class = CentralDailyCostForm
+    template_name = 'processing/central_cost_form.html'
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_entry.pk})
+
+
+class CentralDailyCostDeleteView(DeleteView):
+    model = CentralDailyCost
+    template_name = 'processing/central_cost_confirm_delete.html'
+
+    def get_success_url(self):
+        return reverse('processing_detail', kwargs={'pk': self.object.processing_entry.pk})
+
+# ==================== FINAL MATERIALS ====================
 @login_required
 def final_material_list(request):
     materials = FinalMaterial.objects.all().order_by('name')
     return render(request, 'final_material/list.html', {'materials': materials})
+
 
 @login_required
 def final_material_create(request):
@@ -779,6 +949,7 @@ def final_material_create(request):
     else:
         form = FinalMaterialForm()
     return render(request, 'final_material/form.html', {'form': form})
+
 
 @login_required
 def final_material_edit(request, pk):
@@ -792,6 +963,7 @@ def final_material_edit(request, pk):
         form = FinalMaterialForm(instance=material)
     return render(request, 'final_material/form.html', {'form': form})
 
+
 @login_required
 def final_material_delete(request, pk):
     material = get_object_or_404(FinalMaterial, pk=pk)
@@ -802,10 +974,8 @@ def final_material_delete(request, pk):
         return redirect('final_material_list')
     return render(request, 'final_material/confirm_delete.html', {'object': material})
 
-# ==================== Sales ====================
-from datetime import datetime, timedelta
-from django.db.models import Sum, Count, Avg
 
+# ==================== SALES ====================
 @login_required
 def sale_list(request):
     start_date = request.GET.get('start_date')
@@ -830,6 +1000,7 @@ def sale_list(request):
     }
     return render(request, 'sales/list.html', context)
 
+
 @login_required
 def sale_create(request):
     if request.method == 'POST':
@@ -840,6 +1011,7 @@ def sale_create(request):
     else:
         form = SaleEntryForm()
     return render(request, 'sales/form.html', {'form': form})
+
 
 @login_required
 def sale_edit(request, pk):
@@ -855,6 +1027,7 @@ def sale_edit(request, pk):
         form = SaleEntryForm(instance=sale)
     return render(request, 'sales/form.html', {'form': form})
 
+
 @login_required
 def sale_delete(request, pk):
     sale = get_object_or_404(SaleEntry, pk=pk)
@@ -865,11 +1038,13 @@ def sale_delete(request, pk):
         return redirect('sale_list')
     return render(request, 'sales/confirm_delete.html', {'object': sale})
 
-# ==================== Employees ====================
+
+# ==================== EMPLOYEES ====================
 @login_required
 def employee_list(request):
     employees = Employee.objects.all().order_by('name')
     return render(request, 'employees/list.html', {'employees': employees})
+
 
 @login_required
 def employee_create(request):
@@ -883,6 +1058,7 @@ def employee_create(request):
     else:
         form = EmployeeForm()
     return render(request, 'employees/form.html', {'form': form})
+
 
 @login_required
 def employee_edit(request, pk):
@@ -898,6 +1074,7 @@ def employee_edit(request, pk):
         form = EmployeeForm(instance=employee)
     return render(request, 'employees/form.html', {'form': form})
 
+
 @login_required
 def employee_delete(request, pk):
     if not request.user.is_superuser:
@@ -908,11 +1085,13 @@ def employee_delete(request, pk):
         return redirect('employee_list')
     return render(request, 'employees/confirm_delete.html', {'object': employee})
 
-# ==================== Salary ====================
+
+# ==================== SALARY ====================
 @login_required
 def salary_list(request):
     salaries = SalaryPayment.objects.all().order_by('-paid_date')
     return render(request, 'salary/list.html', {'salaries': salaries})
+
 
 @login_required
 def salary_create(request):
@@ -921,7 +1100,6 @@ def salary_create(request):
     if request.method == 'POST':
         form = SalaryPaymentForm(request.POST)
         if form.is_valid():
-            # Extract year and month from the form
             year = int(form.cleaned_data['year'])
             month = int(form.cleaned_data['month'])
             month_date = datetime(year, month, 1).date()
@@ -932,6 +1110,7 @@ def salary_create(request):
     else:
         form = SalaryPaymentForm()
     return render(request, 'salary/form.html', {'form': form})
+
 
 @login_required
 def salary_edit(request, pk):
@@ -947,6 +1126,7 @@ def salary_edit(request, pk):
         form = SalaryPaymentForm(instance=salary)
     return render(request, 'salary/form.html', {'form': form})
 
+
 @login_required
 def salary_delete(request, pk):
     salary = get_object_or_404(SalaryPayment, pk=pk)
@@ -957,7 +1137,8 @@ def salary_delete(request, pk):
         return redirect('salary_list')
     return render(request, 'salary/confirm_delete.html', {'object': salary})
 
-# ==================== Attendance ====================
+
+# ==================== ATTENDANCE ====================
 @login_required
 def attendance_list(request):
     employees = Employee.objects.all().order_by('name')
@@ -1020,6 +1201,7 @@ def attendance_list(request):
     }
     return render(request, 'attendance/list.html', context)
 
+
 def export_attendance_pdf(employee_id, attendances, start_date, end_date):
     employee = get_object_or_404(Employee, pk=employee_id)
     buffer = io.BytesIO()
@@ -1032,14 +1214,17 @@ def export_attendance_pdf(employee_id, attendances, start_date, end_date):
     for att in attendances:
         data.append([att.date.strftime('%Y-%m-%d'), att.status.capitalize()])
     table = Table(data)
-    table.setStyle(TableStyle([('BACKGROUND', (0,0), (-1,0), colors.grey),
-                               ('GRID', (0,0), (-1,-1), 0.5, colors.black)]))
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.black)
+    ]))
     elements.append(table)
     doc.build(elements)
     buffer.seek(0)
     response = HttpResponse(buffer, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="attendance_{employee.id}_{start_date}_{end_date}.pdf"'
     return response
+
 
 def export_attendance_excel(employee_id, attendances, start_date, end_date):
     employee = get_object_or_404(Employee, pk=employee_id)
@@ -1060,6 +1245,7 @@ def export_attendance_excel(employee_id, attendances, start_date, end_date):
     response['Content-Disposition'] = f'attachment; filename="attendance_{employee.id}_{start_date}_{end_date}.xlsx"'
     wb.save(response)
     return response
+
 
 @login_required
 def attendance_create(request):
@@ -1087,6 +1273,7 @@ def attendance_create(request):
     else:
         form = AttendanceForm()
     return render(request, 'attendance/form.html', {'form': form})
+
 
 @login_required
 def bulk_attendance(request):
@@ -1128,6 +1315,7 @@ def bulk_attendance(request):
     else:
         employees = Employee.objects.all().order_by('name')
         return render(request, 'attendance/bulk_form.html', {'employees': employees})
+
 
 @login_required
 def attendance_calendar(request, year=None, month=None):
@@ -1174,6 +1362,7 @@ def attendance_calendar(request, year=None, month=None):
     }
     return render(request, 'attendance/calendar.html', context)
 
+
 def export_calendar_pdf(year, month, employees, days_in_month, attendance_data):
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(letter),
@@ -1187,7 +1376,7 @@ def export_calendar_pdf(year, month, employees, days_in_month, attendance_data):
 
     title = f"Attendance Calendar - {datetime(year, month, 1).strftime('%B %Y')}"
     elements.append(Paragraph(title, title_style))
-    elements.append(Spacer(1, 0.2*inch))
+    elements.append(Spacer(1, 0.2 * inch))
 
     data = [['Employee'] + [str(day) for day in days_in_month]]
     cell_colors = []
@@ -1214,17 +1403,17 @@ def export_calendar_pdf(year, month, employees, days_in_month, attendance_data):
         data.append(row)
         cell_colors.append(row_colors)
 
-    col_widths = [1.0*inch] + [0.22*inch] * len(days_in_month)
+    col_widths = [1.0 * inch] + [0.22 * inch] * len(days_in_month)
     table = Table(data, colWidths=col_widths, repeatRows=1)
 
     style = [
-        ('FONTNAME', (0,0), (-1,-1), 'Helvetica'),
-        ('FONTSIZE', (0,0), (-1,-1), 7),
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('GRID', (0,0), (-1,-1), 0.5, colors.black),
-        ('BACKGROUND', (0,0), (-1,0), colors.grey),
-        ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),
+        ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+        ('FONTSIZE', (0, 0), (-1, -1), 7),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
     ]
     for row_idx, row_colors in enumerate(cell_colors):
         for col_idx, bg_color in enumerate(row_colors):
@@ -1239,12 +1428,13 @@ def export_calendar_pdf(year, month, employees, days_in_month, attendance_data):
     response['Content-Disposition'] = f'attachment; filename="attendance_calendar_{year}_{month}.pdf"'
     return response
 
+
 def export_calendar_excel(year, month, employees, days_in_month, attendance_data):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = f"Calendar_{year}_{month}"
     ws['A1'] = f"Attendance Calendar - {datetime(year, month, 1).strftime('%B %Y')}"
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(days_in_month)+1)
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(days_in_month) + 1)
     ws['A1'].font = Font(size=14, bold=True)
 
     ws.cell(row=3, column=1, value="Employee").font = Font(bold=True)
@@ -1270,13 +1460,14 @@ def export_calendar_excel(year, month, employees, days_in_month, attendance_data
                 cell = ws.cell(row=row, column=col, value='-')
         row += 1
 
-    for col in range(1, len(days_in_month)+2):
+    for col in range(1, len(days_in_month) + 2):
         ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 12
 
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     response['Content-Disposition'] = f'attachment; filename="attendance_calendar_{year}_{month}.xlsx"'
     wb.save(response)
     return response
+
 
 @login_required
 def salary_deduction(request, employee_id, year, month):
@@ -1300,7 +1491,8 @@ def salary_deduction(request, employee_id, year, month):
         'month': first_day.strftime('%B %Y'),
     })
 
-# ==================== Leave Management ====================
+
+# ==================== LEAVE MANAGEMENT ====================
 @login_required
 def leave_list(request):
     status_filter = request.GET.get('status', '')
@@ -1318,6 +1510,7 @@ def leave_list(request):
     }
     return render(request, 'leave/list.html', context)
 
+
 @login_required
 def leave_create(request):
     if request.method == 'POST':
@@ -1328,6 +1521,7 @@ def leave_create(request):
     else:
         form = LeaveForm()
     return render(request, 'leave/form.html', {'form': form})
+
 
 @login_required
 def leave_edit(request, pk):
@@ -1343,6 +1537,7 @@ def leave_edit(request, pk):
         form = LeaveForm(instance=leave)
     return render(request, 'leave/form.html', {'form': form})
 
+
 @login_required
 def leave_delete(request, pk):
     leave = get_object_or_404(Leave, pk=pk)
@@ -1352,6 +1547,7 @@ def leave_delete(request, pk):
         leave.delete()
         return redirect('leave_list')
     return render(request, 'leave/confirm_delete.html', {'object': leave})
+
 
 @login_required
 def leave_approve(request, pk):
@@ -1376,6 +1572,7 @@ def leave_approve(request, pk):
     messages.success(request, f"Leave request for {leave.employee.name} approved and attendance marked as 'On Leave'.")
     return redirect('leave_list')
 
+
 @login_required
 def leave_reject(request, pk):
     leave = get_object_or_404(Leave, pk=pk)
@@ -1387,19 +1584,15 @@ def leave_reject(request, pk):
     messages.success(request, f"Leave request for {leave.employee.name} rejected and attendance records removed.")
     return redirect('leave_list')
 
+
 def export_leaves_pdf(leaves, status_filter):
-    import io
-    from reportlab.lib.pagesizes import landscape, letter
-    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-    from reportlab.lib import colors
-    from reportlab.lib.styles import getSampleStyleSheet
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(letter))
     elements = []
     styles = getSampleStyleSheet()
     title = f"Leave Requests Report - {'All' if not status_filter else status_filter.capitalize()}"
     elements.append(Paragraph(title, styles['Title']))
-    elements.append(Spacer(1, 0.2*inch))
+    elements.append(Spacer(1, 0.2 * inch))
     data = [['Employee', 'Type', 'Start Date', 'End Date', 'Reason', 'Status']]
     for leave in leaves:
         data.append([
@@ -1412,10 +1605,10 @@ def export_leaves_pdf(leaves, status_filter):
         ])
     table = Table(data)
     table.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,0), colors.grey),
-        ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-        ('GRID', (0,0), (-1,-1), 0.5, colors.black),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
     ]))
     elements.append(table)
     doc.build(elements)
@@ -1424,9 +1617,8 @@ def export_leaves_pdf(leaves, status_filter):
     response['Content-Disposition'] = f'attachment; filename="leave_requests_{status_filter or "all"}.pdf"'
     return response
 
+
 def export_leaves_excel(leaves, status_filter):
-    import openpyxl
-    from openpyxl.styles import Font, Alignment
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Leave Requests"
@@ -1452,7 +1644,8 @@ def export_leaves_excel(leaves, status_filter):
     wb.save(response)
     return response
 
-# ==================== Salary Generation ====================
+
+# ==================== SALARY GENERATION ====================
 @login_required
 def generate_salary_form(request):
     if not request.user.is_superuser:
@@ -1475,6 +1668,7 @@ def generate_salary_form(request):
         'months': months,
         'preselected_employee': preselected_employee,
     })
+
 
 @login_required
 def generate_salary(request, employee_id, year, month):
@@ -1507,11 +1701,13 @@ def generate_salary(request, employee_id, year, month):
     messages.success(request, f"Salary for {employee.name} - {first_day.strftime('%B %Y')} generated: {net_salary:.2f}")
     return redirect('salary_list')
 
-# ==================== Expenses ====================
+
+# ==================== EXPENSES ====================
 @login_required
 def expense_list(request):
     expenses = ExtraExpense.objects.all().order_by('-date')
     return render(request, 'expenses/list.html', {'expenses': expenses})
+
 
 @login_required
 def expense_create(request):
@@ -1525,6 +1721,7 @@ def expense_create(request):
     else:
         form = ExtraExpenseForm()
     return render(request, 'expenses/form.html', {'form': form})
+
 
 @login_required
 def expense_edit(request, pk):
@@ -1540,6 +1737,7 @@ def expense_edit(request, pk):
         form = ExtraExpenseForm(instance=expense)
     return render(request, 'expenses/form.html', {'form': form})
 
+
 @login_required
 def expense_delete(request, pk):
     if not request.user.is_superuser:
@@ -1550,13 +1748,14 @@ def expense_delete(request, pk):
         return redirect('expense_list')
     return render(request, 'expenses/confirm_delete.html', {'object': expense})
 
-# ==================== Profit & Loss Report ====================
+
+# ==================== PROFIT & LOSS REPORT ====================
 @login_required
 def profit_loss_report(request):
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
     export = request.GET.get('export')
-    distribute = request.GET.get('distribute')   # if 'true', distribute profit/loss for the period
+    distribute = request.GET.get('distribute')
 
     if not start_date:
         start_date = datetime.now().replace(day=1).strftime('%Y-%m-%d')
@@ -1573,7 +1772,6 @@ def profit_loss_report(request):
     total_expenses = purchases + salaries + expenses
     profit_loss = sales - total_expenses
 
-    # Handle distribution request
     if distribute == 'true' and request.user.is_superuser:
         sponsors = Sponsor.objects.all()
         for sponsor in sponsors:
@@ -1596,7 +1794,7 @@ def profit_loss_report(request):
                     description=f"Loss share for period {start} to {end} ({sponsor.loss_percentage}%)"
                 )
         messages.success(request, f"Profit/Loss of {profit_loss:.2f} distributed to sponsors for period {start} to {end}.")
-        return redirect('profit_loss_report')  # redirect to avoid re‑distribution on refresh
+        return redirect('profit_loss_report')
 
     context = {
         'start_date': start_date,
@@ -1614,12 +1812,8 @@ def profit_loss_report(request):
         return export_profit_loss_excel(context)
     return render(request, 'reports/profit_loss.html', context)
 
+
 def export_profit_loss_pdf(context):
-    import io
-    from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-    from reportlab.lib import colors
-    from reportlab.lib.styles import getSampleStyleSheet
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     elements = []
@@ -1638,22 +1832,20 @@ def export_profit_loss_pdf(context):
     ]
     table = Table(data)
     table.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,0), colors.grey),
-        ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),
-        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-        ('GRID', (0,0), (-1,-1), 0.5, colors.black),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
     ]))
     elements.append(table)
     doc.build(elements)
     buffer.seek(0)
     response = HttpResponse(buffer, content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="profit_loss_{}_{}.pdf"'.format(context['start_date'],
-                                                                                            context['end_date'])
+    response['Content-Disposition'] = f'attachment; filename="profit_loss_{context["start_date"]}_{context["end_date"]}.pdf"'
     return response
 
+
 def export_profit_loss_excel(context):
-    import openpyxl
-    from openpyxl.styles import Font, Alignment
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Profit & Loss"
@@ -1685,12 +1877,14 @@ def export_profit_loss_excel(context):
     wb.save(response)
     return response
 
-# ==================== Sponsor Transactions Report (placeholder) ====================
+
+# ==================== SPONSOR TRANSACTIONS REPORT ====================
 @login_required
 def sponsor_transactions_report(request):
     return render(request, 'under_construction.html', {'module': 'Sponsor Transactions Report'})
 
-# ==================== Profit/Loss Distribution ====================
+
+# ==================== PROFIT/LOSS DISTRIBUTION ====================
 @login_required
 def distribute_monthly_profit(request):
     if not request.user.is_superuser:

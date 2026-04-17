@@ -2,46 +2,79 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{% block title %}ERP System{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="description" content="Asjad Brothers Metal Factory Management System">
+    <title>{% block title %}Asjad Brothers Metal Factory{% endblock %}</title>
+
+    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+
     <style>
         * {
-            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --dark: #0f172a;
+            --gray: #64748b;
+            --gray-light: #f8fafc;
+            --white: #ffffff;
+            --sidebar-width: 260px;
+            --header-height: 70px;
+            --transition: all 0.3s ease;
+        }
+
         body {
-            background: #f0f2f5;
+            font-family: 'Inter', sans-serif;
+            background: var(--gray-light);
+            overflow: hidden; /* Prevent body scroll */
+            height: 100vh;
         }
-        /* Modern Navbar */
+
+        /* Navbar - Fixed at top */
         .navbar {
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-            padding: 0.75rem 1rem;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 0;
+            height: var(--header-height);
+            z-index: 1030;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
         }
+
         .navbar-brand img {
-            transition: transform 0.2s ease;
+            height: 40px;
         }
-        .navbar-brand:hover img {
-            transform: scale(1.02);
-        }
-        .navbar-brand span {
-            font-weight: 700;
-            letter-spacing: -0.3px;
-            background: linear-gradient(120deg, #fff, #e0e0e0);
+
+        .text-gradient {
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
+            font-weight: 700;
+            font-size: 1.1rem;
         }
-        /* User Avatar Dropdown */
-        .user-dropdown .dropdown-toggle::after {
-            display: none;
-        }
+
+        /* User Avatar */
         .user-avatar {
-            background: #ffc107;
-            color: #1e2a3a;
+            background: linear-gradient(135deg, var(--warning), #fbbf24);
+            color: var(--dark);
             width: 42px;
             height: 42px;
             border-radius: 50%;
@@ -49,134 +82,347 @@
             align-items: center;
             justify-content: center;
             font-weight: 700;
-            font-size: 1.2rem;
-            transition: all 0.2s ease;
             cursor: pointer;
-            border: 2px solid rgba(255,255,255,0.3);
+            transition: var(--transition);
+            border: 2px solid rgba(255, 255, 255, 0.2);
         }
-        .user-avatar:hover {
-            transform: scale(1.05);
-            background: #ffcd38;
-            border-color: white;
+
+        /* App Wrapper - Takes full viewport height */
+        .app-wrapper {
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
         }
-        .dropdown-menu {
-            border: none;
-            border-radius: 1rem;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-            margin-top: 0.5rem;
-            padding: 0.5rem 0;
-        }
-        .dropdown-item {
-            padding: 0.6rem 1.2rem;
-            font-size: 0.9rem;
-            transition: background 0.2s;
-        }
-        .dropdown-item i {
-            margin-right: 0.6rem;
-            font-size: 1rem;
-        }
-        .dropdown-item:hover {
-            background: #f0f2f5;
-        }
-        /* Sidebar improvements – with footer */
+
+        /* Sidebar - Fixed height with internal scroll */
         .sidebar {
-            background: linear-gradient(135deg, #1e2a3a, #0f172a);
-            min-height: 100vh;
-            padding-top: 20px;
-            transition: all 0.3s;
+            position: fixed;
+            top: var(--header-height);
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            z-index: 100;
+            transition: var(--transition);
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            overflow-y: auto; /* Sidebar scrolls internally */
+            overflow-x: hidden;
         }
-        .sidebar .nav {
+
+        /* Custom Sidebar Scrollbar */
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        .sidebar-content {
             flex: 1;
+            padding: 20px 12px;
         }
-        .sidebar .nav-link {
-            color: #cbd5e1;
-            font-weight: 500;
-            padding: 0.7rem 1rem;
-            margin: 0.2rem 0.5rem;
-            border-radius: 0.75rem;
-            transition: all 0.2s;
-            position: relative;
-            overflow: hidden;
-        }
-        .sidebar .nav-link:hover {
-            background: rgba(255,255,255,0.1);
-            color: white;
-            transform: translateX(6px);
-        }
-        .sidebar .nav-link.active {
-            background: #0d6efd;
-            color: white;
-            box-shadow: 0 4px 10px rgba(13,110,253,0.3);
-        }
-        .sidebar .nav-link i {
-            margin-right: 12px;
-            font-size: 1.2rem;
-            width: 1.5rem;
-            text-align: center;
-            transition: transform 0.2s;
-        }
-        .sidebar .nav-link:hover i {
-            transform: scale(1.1);
-        }
-        .sidebar-footer {
-            padding: 1rem 0.5rem 1rem 1rem;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            margin-top: auto;
-            font-size: 0.7rem;
-            color: #a0aec0;
-            text-align: left;
-        }
-        .sidebar-footer p {
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
             margin: 0;
-            line-height: 1.4;
         }
+
+        .nav-item {
+            margin-bottom: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            color: #94a3b8;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: var(--transition);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-link i {
+            font-size: 1.2rem;
+            width: 24px;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-link.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 16px 0;
+        }
+
+        /* Sidebar Footer - Sticks to bottom */
+        .sidebar-footer {
+            padding: 16px 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            margin-top: auto;
+        }
+
+        .company-info p {
+            color: #64748b;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Main Content - Scrolls internally */
         .main-content {
-            background: #f8f9fc;
-            min-height: 100vh;
+            position: fixed;
+            top: var(--header-height);
+            left: var(--sidebar-width);
+            right: 0;
+            bottom: 0;
+            overflow-y: auto; /* Main content scrolls internally */
+            overflow-x: hidden;
+            background: var(--gray-light);
+            padding: 20px 24px;
         }
-        /* Message alerts */
-        .alert {
-            border-radius: 1rem;
-            border: none;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-        /* Scrollbar */
-        ::-webkit-scrollbar {
+
+        /* Main Content Scrollbar */
+        .main-content::-webkit-scrollbar {
             width: 6px;
         }
-        ::-webkit-scrollbar-track {
-            background: #e9ecef;
+
+        .main-content::-webkit-scrollbar-track {
+            background: #e2e8f0;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #adb5bd;
-            border-radius: 4px;
+
+        .main-content::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 3px;
+        }
+
+        .main-content::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Page Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Alert Messages */
+        .message-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 400px;
+            width: calc(100% - 40px);
+        }
+
+        .custom-alert {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            color: white;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-success { background: var(--success); }
+        .alert-danger, .alert-error { background: var(--danger); }
+        .alert-warning { background: var(--warning); color: var(--dark); }
+        .alert-info { background: var(--info); }
+
+        .alert-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        /* Auth Pages */
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 20px;
+        }
+
+        .auth-main {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        /* Mobile Toggle Button */
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+
+        /* Overlay for mobile */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 992px) {
+            .mobile-toggle {
+                display: block;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+                z-index: 1000;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.active {
+                display: block;
+            }
+
+            .main-content {
+                left: 0;
+                padding: 20px 16px;
+            }
+
+            .page-title {
+                font-size: 1.25rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --header-height: 60px;
+            }
+
+            .text-gradient {
+                font-size: 0.9rem;
+            }
+
+            .navbar-brand img {
+                height: 32px;
+            }
+
+            .user-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 0.9rem;
+            }
+
+            .main-content {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .main-content {
+                padding: 12px;
+            }
+
+            .message-container {
+                top: 70px;
+                right: 12px;
+                left: 12px;
+                max-width: none;
+            }
         }
     </style>
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-dark fixed-top">
+    <nav class="navbar">
         <div class="container-fluid px-3 px-md-4">
-            <div class="navbar-brand d-flex align-items-center gap-3">
-                <img src="{% static 'image/logo.png' %}" alt="Asjad Brothers Metal Factory" height="45">
-                <span class="fs-4 fw-semibold">Asjad Brothers Metal Factory</span>
+            <div class="d-flex align-items-center">
+                <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 gap-md-3" href="{% url 'dashboard' %}">
+                    <img src="{% static 'image/logo.png' %}" alt="Asjad Brothers" onerror="this.src='https://via.placeholder.com/40?text=AB'">
+                    <span class="fw-bold text-gradient d-none d-sm-inline">Asjad Brothers Metal Factory</span>
+                    <span class="fw-bold text-gradient d-sm-none">ABMF</span>
+                </a>
             </div>
+
             {% if user.is_authenticated %}
-            <div class="user-dropdown dropdown">
-                <div class="user-avatar dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="dropdown">
+                <div class="user-avatar dropdown-toggle" data-bs-toggle="dropdown">
                     {{ user.username|make_list|first|upper }}
                 </div>
                 <ul class="dropdown-menu dropdown-menu-end">
+                    <li class="dropdown-header">{{ user.username }}</li>
+                    <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="{% url 'user_profile' %}"><i class="bi bi-person-circle"></i> Profile</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <form method="post" action="{% url 'logout' %}" id="logout-form" style="display: none;">
-                            {% csrf_token %}
-                        </form>
-                        <a class="dropdown-item" href="#" onclick="document.getElementById('logout-form').submit(); return false;">
+                        <form method="post" action="{% url 'logout' %}" id="logout-form" class="d-none">{% csrf_token %}</form>
+                        <a class="dropdown-item text-danger" href="#" onclick="document.getElementById('logout-form').submit(); return false;">
                             <i class="bi bi-box-arrow-right"></i> Logout
                         </a>
                     </li>
@@ -186,159 +432,159 @@
         </div>
     </nav>
 
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    {% if user.is_authenticated %}
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-content">
+            <ul class="sidebar-nav">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                        <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'sponsor' in request.path %}active{% endif %}" href="{% url 'sponsor_list' %}">
+                        <i class="bi bi-people"></i> <span>Sponsors</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'purchase-order' in request.path %}active{% endif %}" href="{% url 'purchase_order_list' %}">
+                        <i class="bi bi-cart"></i> <span>Purchase Orders</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'stock' in request.path %}active{% endif %}" href="{% url 'stock_list' %}">
+                        <i class="bi bi-box-seam"></i> <span>Stock List</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'processing' in request.path %}active{% endif %}" href="{% url 'processing_list' %}">
+                        <i class="bi bi-gear-wide-connected"></i> <span>Processing</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'final-material' in request.path %}active{% endif %}" href="{% url 'final_material_list' %}">
+                        <i class="bi bi-cubes"></i> <span>Final Materials</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'sale' in request.path %}active{% endif %}" href="{% url 'sale_list' %}">
+                        <i class="bi bi-cart-check"></i> <span>Sales</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'employee' in request.path %}active{% endif %}" href="{% url 'employee_list' %}">
+                        <i class="bi bi-person-badge"></i> <span>Employees</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'attendance' in request.path %}active{% endif %}" href="{% url 'attendance_list' %}">
+                        <i class="bi bi-calendar-check"></i> <span>Attendance</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'salary' in request.path %}active{% endif %}" href="{% url 'salary_list' %}">
+                        <i class="bi bi-cash-stack"></i> <span>Salary</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'expense' in request.path %}active{% endif %}" href="{% url 'expense_list' %}">
+                        <i class="bi bi-receipt"></i> <span>Expenses</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'profit-loss' in request.path %}active{% endif %}" href="{% url 'profit_loss_report' %}">
+                        <i class="bi bi-graph-up"></i> <span>Profit & Loss</span>
+                    </a>
+                </li>
+                {% if user.is_superuser %}
+                <li class="nav-divider"></li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'user' in request.path %}active{% endif %}" href="{% url 'user_list' %}">
+                        <i class="bi bi-shield-lock"></i> <span>Manage Users</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'create_superuser' %}">
+                        <i class="bi bi-person-plus"></i> <span>Create Superuser</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        <div class="sidebar-footer">
+            <div class="company-info">
+                <p><i class="bi bi-geo-alt"></i> RAM Park, Ghaziabad</p>
+                <p><i class="bi bi-calendar"></i> Est. 2026</p>
+                <p><i class="bi bi-code"></i> Mohammed Aslam</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Messages -->
     {% if messages %}
-    <div class="container mt-3" style="padding-top: 70px;">
+    <div class="message-container">
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
+        <div class="custom-alert alert-{{ message.tags }}">
+            <i class="bi bi-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+            <span>{{ message }}</span>
+            <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <div class="{% if user.is_authenticated %}container-fluid{% else %}container mt-5{% endif %}" style="padding-top: 70px;">
-        <div class="row">
-            {% if user.is_authenticated %}
-            <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar px-0" style="padding-top: 70px;">
-                <div class="position-sticky d-flex flex-column h-100">
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.path == '/dashboard/' %}active{% endif %}" href="{% url 'dashboard' %}">
-                                <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/sponsors/' in request.path %}active{% endif %}" href="{% url 'sponsor_list' %}">
-                                <i class="bi bi-person-lines-fill"></i> <span>Sponsors</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/purchase-order/create/' in request.path %}active{% endif %}" href="{% url 'create_purchase_order' %}">
-                                <i class="bi bi-cart-plus"></i> <span>Purchase Order</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/purchase-orders/' in request.path %}active{% endif %}" href="{% url 'purchase_order_list' %}">
-                                <i class="bi bi-list-ul"></i> <span>Order List</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/stock/' in request.path %}active{% endif %}" href="{% url 'stock_list' %}">
-                                <i class="bi bi-boxes"></i> <span>Stock List</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/processing/' in request.path %}active{% endif %}" href="{% url 'processing_list' %}">
-                                <i class="bi bi-gear"></i> <span>Processing</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/final-materials/' in request.path %}active{% endif %}" href="{% url 'final_material_list' %}">
-                                <i class="bi bi-cubes"></i> <span>Final Materials</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/sales/' in request.path %}active{% endif %}" href="{% url 'sale_list' %}">
-                                <i class="bi bi-cart-check"></i> <span>Sales</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/employees/' in request.path %}active{% endif %}" href="{% url 'employee_list' %}">
-                                <i class="bi bi-people"></i> <span>Employees</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/attendance/' in request.path %}active{% endif %}" href="{% url 'attendance_list' %}">
-                                <i class="bi bi-calendar-check"></i> <span>Attendance</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/salary/' in request.path %}active{% endif %}" href="{% url 'salary_list' %}">
-                                <i class="bi bi-cash-stack"></i> <span>Salary</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/expenses/' in request.path %}active{% endif %}" href="{% url 'expense_list' %}">
-                                <i class="bi bi-receipt"></i> <span>Expenses</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/reports/profit-loss/' in request.path %}active{% endif %}" href="{% url 'profit_loss_report' %}">
-                                <i class="bi bi-graph-up"></i> <span>Profit & Loss</span>
-                            </a>
-                        </li>
-                        {% if user.is_superuser %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'create_superuser' %}">
-                                <i class="bi bi-shield-lock"></i> <span>Create Superuser</span>
-                            </a>
-                        </li>
-
-                         <li class="nav-item">
-        <a class="nav-link" href="{% url 'user_list' %}">Manage Users</a>
-    </li>
-                        {% endif %}
-                    </ul>
-                    <!-- Sidebar Footer -->
-                    <div class="sidebar-footer">
-                        <p>RAM Park, Ghaziabad (U.P.)</p>
-                        <p>Established in 2026</p>
-                        <p>Developed by Mohammed Aslam</p>
-                    </div>
-                </div>
-            </nav>
-            <!-- Main content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content" style="padding-top: 70px;">
-            {% else %}
-            <div class="col-12">
-            {% endif %}
-                {% block content %}{% endblock %}
-            </main>
-            {% if not user.is_authenticated %}</div>{% endif %}
+    <!-- Main Content -->
+    <main class="main-content">
+        {% if user.is_authenticated %}
+        <div class="page-header">
+            <h1 class="page-title">
+                {% block page_icon %}{% endblock %}
+                {% block page_title %}Dashboard{% endblock %}
+            </h1>
+            {% block page_actions %}{% endblock %}
         </div>
-    </div>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+            {% block content %}{% endblock %}
+        {% else %}
+            {% block auth_content %}{% endblock %}
+        {% endif %}
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        setTimeout(function() {
-            let alerts = document.querySelectorAll('.alert');
-            alerts.forEach(function(alert) {
-                let bsAlert = new bootstrap.Alert(alert);
-                bsAlert.close();
-            });
-        }, 5000);
-    </script>
-
-<script>
-    // Session timeout warning (optional)
-    let timeoutWarning;
-    let logoutTimer;
-
-    function resetTimer() {
-        clearTimeout(timeoutWarning);
-        clearTimeout(logoutTimer);
-        // Show warning 1 minute before session ends
-        timeoutWarning = setTimeout(function() {
-            if (confirm("Your session will expire in 1 minute due to inactivity. Click OK to stay logged in.")) {
-                // Refresh the page to reset the session timer
-                location.reload();
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            if (sidebar) {
+                sidebar.classList.toggle('open');
+                if (overlay) overlay.classList.toggle('active');
+                document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
             }
-        }, 24 * 60 * 1000); // 24 minutes (since total is 30, warn at 24)
-        // Auto logout after 30 minutes
-        logoutTimer = setTimeout(function() {
-            window.location.href = "{% url 'logout' %}";
-        }, 30 * 60 * 1000);
-    }
+        }
 
-    // Reset timer on user activity
-    window.onload = resetTimer;
-    window.onmousemove = resetTimer;
-    window.onkeypress = resetTimer;
-    window.onscroll = resetTimer;
-    window.onclick = resetTimer;
-</script>
+        // Auto dismiss messages
+        setTimeout(() => {
+            document.querySelectorAll('.custom-alert').forEach(alert => alert.remove());
+        }, 5000);
+
+        // Close sidebar on window resize if open
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 992) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.querySelector('.sidebar-overlay');
+                if (sidebar) sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

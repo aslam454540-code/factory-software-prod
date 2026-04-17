@@ -2,126 +2,247 @@
 {% load static %}
 
 {% block title %}
-  {% if form.instance.pk %}Edit Processing Record{% else %}Add New Processing Record{% endif %}
+    {% if form.instance.pk %}Edit Processing{% else %}New Processing{% endif %} - Asjad Brothers
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-gear-wide-connected"></i>{% endblock %}
+{% block page_title %}
+    {% if form.instance.pk %}Edit Processing Record #{{ form.instance.pk }}{% else %}New Processing Record{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'processing_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to List
+</a>
 {% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-  <div class="row justify-content-center">
-    <div class="col-lg-8">
-      <div class="card shadow-sm border-0 rounded-4">
-        <div class="card-header bg-primary text-white py-3">
-          <h4 class="mb-0">
-            <i class="bi bi-gear-wide-connected"></i>
-            {% if form.instance.pk %}Edit Processing Record #{{ form.instance.pk }}{% else %}Add New Processing Record{% endif %}
-          </h4>
+<div class="processing-form-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        {% if form.instance.pk %}Edit Processing Details{% else %}Enter Processing Details{% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="processing-form" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Main Processing Form -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.raw_material.id_for_label }}" class="form-label">
+                                    Raw Material <span class="text-danger">*</span>
+                                </label>
+                                {{ form.raw_material }}
+                                {% if form.raw_material.errors %}
+                                <div class="invalid-feedback d-block">{{ form.raw_material.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="{{ form.raw_quantity_consumed.id_for_label }}" class="form-label">
+                                    Quantity Consumed <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    {{ form.raw_quantity_consumed }}
+                                    <span class="input-group-text" id="unit-display">
+                                        {% if form.instance.pk %}
+                                            {{ form.instance.raw_material.unit }}
+                                        {% else %}
+                                            kg
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% if form.raw_quantity_consumed.errors %}
+                                <div class="invalid-feedback d-block">{{ form.raw_quantity_consumed.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="{{ form.date.id_for_label }}" class="form-label">
+                                    Processing Date <span class="text-danger">*</span>
+                                </label>
+                                {{ form.date }}
+                                {% if form.date.errors %}
+                                <div class="invalid-feedback d-block">{{ form.date.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                            <div class="invalid-feedback d-block">{{ form.notes.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Output Materials Section -->
+                        <div class="output-section">
+                            <div class="section-header mb-3">
+                                <h5><i class="bi bi-cubes me-2"></i>Output Materials</h5>
+                                <span class="badge badge-info">Add one or more outputs</span>
+                            </div>
+
+                            {{ formset.management_form }}
+
+                            <div id="output-container">
+                                {% for output_form in formset %}
+                                <div class="output-row card mb-3">
+                                    <div class="card-body">
+                                        <div class="row g-3 align-items-end">
+                                            <div class="col-md-5">
+                                                <label class="form-label">Material Name <span class="text-danger">*</span></label>
+                                                {{ output_form.final_material_name }}
+                                                {% if output_form.final_material_name.errors %}
+                                                <div class="invalid-feedback d-block">{{ output_form.final_material_name.errors|striptags }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Initial Quantity</label>
+                                                {{ output_form.quantity_produced }}
+                                                {% if output_form.quantity_produced.errors %}
+                                                <div class="invalid-feedback d-block">{{ output_form.quantity_produced.errors|striptags }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-check">
+                                                    {{ output_form.DELETE }}
+                                                    <label class="form-check-label text-danger" for="{{ output_form.DELETE.id_for_label }}">
+                                                        <i class="bi bi-trash"></i> Remove this output
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% if output_form.instance.pk %}
+                                        {{ output_form.id }}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <button type="button" id="add-output-btn" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-circle"></i> Add Another Output
+                            </button>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'processing_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i>
+                                {% if form.instance.pk %}Update Record{% else %}Save Record{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
-        <div class="card-body p-4">
-          <form method="post" novalidate>
-            {% csrf_token %}
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.raw_material.id_for_label }}" class="form-label fw-semibold">Raw Material *</label>
-                {{ form.raw_material }}
-                {% if form.raw_material.errors %}
-                  <div class="text-danger small mt-1">{{ form.raw_material.errors|striptags }}</div>
-                {% endif %}
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.raw_quantity_consumed.id_for_label }}" class="form-label fw-semibold">Quantity Consumed *</label>
-                {{ form.raw_quantity_consumed }}
-                {% if form.raw_quantity_consumed.errors %}
-                  <div class="text-danger small mt-1">{{ form.raw_quantity_consumed.errors|striptags }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.final_material_name.id_for_label }}" class="form-label fw-semibold">Final Material Name *</label>
-                {{ form.final_material_name }}
-                {% if form.final_material_name.errors %}
-                  <div class="text-danger small mt-1">{{ form.final_material_name.errors|striptags }}</div>
-                {% endif %}
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.final_quantity_produced.id_for_label }}" class="form-label fw-semibold">Quantity Produced *</label>
-                {{ form.final_quantity_produced }}
-                {% if form.final_quantity_produced.errors %}
-                  <div class="text-danger small mt-1">{{ form.final_quantity_produced.errors|striptags }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.date.id_for_label }}" class="form-label fw-semibold">Processing Date *</label>
-                {{ form.date }}
-                {% if form.date.errors %}
-                  <div class="text-danger small mt-1">{{ form.date.errors|striptags }}</div>
-                {% endif %}
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.processing_cost.id_for_label }}" class="form-label fw-semibold">Processing Cost (₹)</label>
-                {{ form.processing_cost }}
-                <small class="form-text text-muted">Optional – will be auto‑calculated from daily entries if left blank.</small>
-                {% if form.processing_cost.errors %}
-                  <div class="text-danger small mt-1">{{ form.processing_cost.errors|striptags }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">Notes</label>
-              {{ form.notes }}
-              {% if form.notes.errors %}
-                <div class="text-danger small mt-1">{{ form.notes.errors|striptags }}</div>
-              {% endif %}
-            </div>
-
-            <hr class="my-4">
-
-            <div class="d-flex justify-content-end gap-2">
-              <a href="{% url 'processing_list' %}" class="btn btn-outline-secondary">
-                <i class="bi bi-x-circle"></i> Cancel
-              </a>
-              <button type="submit" class="btn btn-success">
-                <i class="bi bi-check-circle"></i>
-                {% if form.instance.pk %}Update{% else %}Save{% endif %} Record
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
     </div>
-  </div>
 </div>
-{% endblock %}
 
-{% block extra_css %}
+<!-- Page-specific Styles -->
 <style>
-  /* Improve form field appearance */
-  form input, form select, form textarea {
-    width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #ced4da;
-    border-radius: 0.375rem;
-    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-  }
-  form input:focus, form select:focus, form textarea:focus {
-    border-color: #86b7fe;
-    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-    outline: none;
-  }
-  form textarea {
-    min-height: 100px;
-  }
-  .text-danger small {
-    display: block;
-  }
+    .processing-form-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .output-section {
+        background: var(--gray-lighter);
+        padding: var(--spacing-lg);
+        border-radius: var(--radius-lg);
+    }
+
+    .output-row {
+        border: 1px solid var(--gray-light);
+        box-shadow: var(--shadow-xs);
+    }
+
+    .output-row:hover {
+        border-color: var(--primary-light);
+    }
+
+    .form-check-input:checked {
+        background-color: var(--danger);
+        border-color: var(--danger);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .output-section {
+            padding: var(--spacing-md);
+        }
+    }
 </style>
+
+<!-- JavaScript for Dynamic Formset -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.getElementById('output-container');
+        const addBtn = document.getElementById('add-output-btn');
+        const totalForms = document.getElementById('id_outputs-TOTAL_FORMS');
+        const rawMaterialSelect = document.getElementById('{{ form.raw_material.id_for_label }}');
+        const unitDisplay = document.getElementById('unit-display');
+
+        // Update unit display when raw material changes
+        if (rawMaterialSelect) {
+            rawMaterialSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const unit = selectedOption.getAttribute('data-unit') || 'kg';
+                if (unitDisplay) {
+                    unitDisplay.textContent = unit;
+                }
+            });
+        }
+
+        // Add new output row
+        if (addBtn) {
+            addBtn.addEventListener('click', function() {
+                const formCount = parseInt(totalForms.value);
+                const firstRow = container.children[0];
+
+                if (!firstRow) return;
+
+                const newRow = firstRow.cloneNode(true);
+
+                // Update all name attributes with new index
+                newRow.innerHTML = newRow.innerHTML.replace(/outputs-0-/g, `outputs-${formCount}-`);
+
+                // Clear all input values
+                newRow.querySelectorAll('input[type="text"], input[type="number"]').forEach(input => {
+                    input.value = '';
+                });
+
+                // Uncheck delete checkbox
+                const deleteCheckbox = newRow.querySelector('input[type="checkbox"]');
+                if (deleteCheckbox) {
+                    deleteCheckbox.checked = false;
+                }
+
+                // Remove any hidden ID field (for existing instances)
+                const hiddenId = newRow.querySelector('input[type="hidden"][name$="-id"]');
+                if (hiddenId) {
+                    hiddenId.remove();
+                }
+
+                // Clear any error messages
+                newRow.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+
+                container.appendChild(newRow);
+                totalForms.value = formCount + 1;
+            });
+        }
+    });
+</script>
 {% endblock %}

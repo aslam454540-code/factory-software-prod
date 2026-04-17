@@ -1,65 +1,219 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Salary Payments - ERP System{% endblock %}
+{% block title %}Salary Records - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-cash-stack"></i>{% endblock %}
+{% block page_title %}Salary Management{% endblock %}
+
+{% block page_actions %}
+{% if user.is_superuser %}
+<div class="action-group">
+    <a href="{% url 'generate_salary_form' %}" class="btn btn-success">
+        <i class="bi bi-calculator"></i> Generate Salary
+    </a>
+    <a href="{% url 'salary_add' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add Salary
+    </a>
+</div>
+{% endif %}
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h2 class="mb-0" style="color: #0d6efd;">Salary Payments</h2>
-                        <div>
-                            <a href="{% url 'generate_salary_form' %}" class="btn btn-success me-2">
-                                <i class="bi bi-calculator"></i> Auto Generate Salary
-                            </a>
-                            <a href="{% url 'salary_add' %}" class="btn btn-primary me-2">
-                                <i class="bi bi-plus-circle"></i> Record Payment
-                            </a>
-                            <a href="{% url 'employee_list' %}" class="btn btn-secondary">
-                                <i class="bi bi-people"></i> Employees
-                            </a>
-                        </div>
-                    </div>
+<div class="salary-list-container">
 
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Employee</th>
-                                    <th>Month</th>
-                                    <th>Amount</th>
-                                    <th>Paid Date</th>
-                                    <th>Notes</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for sal in salaries %}
-                                <tr>
-                                    <td>{{ sal.employee.name }}</td>
-                                    <td>{{ sal.month|date:"M Y" }}</td>
-                                    <td>{{ sal.amount }}</td>
-                                    <td>{{ sal.paid_date|date:"M d, Y" }}</td>
-                                    <td>{{ sal.notes|truncatechars:50|default:"-" }}</td>
-                                    <td>
-                                        {% if user.is_superuser %}
-                                        <a href="{% url 'salary_edit' sal.pk %}" class="btn btn-sm btn-warning">Edit</a>
-                                        <a href="{% url 'salary_delete' sal.pk %}" class="btn btn-sm btn-danger">Delete</a>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted">No salary records found.{% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+    {% if salaries %}
+    <!-- Summary Card -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Total Paid</p>
+                    <h3>₹{{ salaries|length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Employees Paid</p>
+                    <h3>—</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <i class="bi bi-calendar-month"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Current Month</p>
+                    <h3>—</h3>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Salary Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>All Salary Payments</h5>
+            <span class="badge badge-primary">{{ salaries|length }} records</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Month</th>
+                            <th>Amount</th>
+                            <th>Paid Date</th>
+                            <th>Notes</th>
+                            {% if user.is_superuser %}
+                            <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for salary in salaries %}
+                        <tr>
+                            <td data-label="Employee">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="employee-avatar">
+                                        {{ salary.employee.name|first|upper }}
+                                    </div>
+                                    <div>
+                                        <strong>{{ salary.employee.name }}</strong>
+                                        <small class="d-block text-muted">{{ salary.employee.position }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td data-label="Month">
+                                <span class="badge badge-info">{{ salary.month|date:"F Y" }}</span>
+                            </td>
+                            <td data-label="Amount">
+                                <span class="fw-bold text-success">₹{{ salary.amount|floatformat:2 }}</span>
+                            </td>
+                            <td data-label="Paid Date">
+                                <i class="bi bi-calendar-check me-1"></i>{{ salary.paid_date|date:"M d, Y" }}
+                            </td>
+                            <td data-label="Notes">
+                                {{ salary.notes|default:"—"|truncatechars:30 }}
+                            </td>
+                            {% if user.is_superuser %}
+                            <td data-label="Actions">
+                                <div class="action-group">
+                                    <a href="{% url 'salary_edit' salary.pk %}" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'salary_delete' salary.pk %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this salary record?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle"></i> Total {{ salaries|length }} salary payments
+                </small>
+                {% if user.is_superuser %}
+                <div class="action-group">
+                    <a href="{% url 'generate_salary_form' %}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-calculator"></i> Generate Salary
+                    </a>
+                    <a href="{% url 'salary_add' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-plus-circle"></i> Add Salary
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state-card">
+        <div class="empty-state-icon">
+            <i class="bi bi-cash-stack"></i>
+        </div>
+        <h3>No Salary Records Found</h3>
+        <p>Start by generating or adding salary payments for your employees.</p>
+        {% if user.is_superuser %}
+        <div class="action-group justify-content-center">
+            <a href="{% url 'generate_salary_form' %}" class="btn btn-success btn-lg">
+                <i class="bi bi-calculator"></i> Generate Salary
+            </a>
+            <a href="{% url 'salary_add' %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> Add Manual Salary
+            </a>
+        </div>
+        {% else %}
+        <p class="text-muted">Please contact an administrator to manage salaries.</p>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
+
+<!-- Page-specific Styles -->
+<style>
+    .salary-list-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .employee-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: var(--primary-light);
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .empty-state-card {
+        text-align: center;
+        padding: var(--spacing-3xl) var(--spacing-xl);
+        background: var(--white);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-md);
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto var(--spacing-xl);
+        background: var(--success-light);
+        color: var(--success);
+        border-radius: var(--radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+    }
+
+    .empty-state-card h3 {
+        margin-bottom: var(--spacing-sm);
+        color: var(--dark);
+    }
+
+    .empty-state-card p {
+        color: var(--gray);
+        margin-bottom: var(--spacing-xl);
+    }
+</style>
 {% endblock %}

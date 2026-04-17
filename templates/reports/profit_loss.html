@@ -1,114 +1,213 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Profit & Loss Report - ERP System{% endblock %}
+{% block title %}Profit & Loss Report - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-graph-up"></i>{% endblock %}
+{% block page_title %}Profit & Loss Report{% endblock %}
+
+{% block page_actions %}
+<div class="action-group">
+    <a href="?{{ request.GET.urlencode }}&export=pdf" class="btn btn-outline-danger" target="_blank">
+        <i class="bi bi-file-pdf"></i> Export PDF
+    </a>
+    <a href="?{{ request.GET.urlencode }}&export=excel" class="btn btn-outline-success">
+        <i class="bi bi-file-excel"></i> Export Excel
+    </a>
+    {% if user.is_superuser and profit_loss != 0 %}
+    <a href="?{{ request.GET.urlencode }}&distribute=true" class="btn btn-warning" onclick="return confirm('Distribute this profit/loss to sponsors according to their percentages?');">
+        <i class="bi bi-share"></i> Distribute to Sponsors
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">Profit & Loss Report</h2>
+<div class="profit-loss-container">
 
-                    <!-- Date Range Filter Form -->
-                    <form method="get" class="row g-3 mb-4 justify-content-center">
-                        <div class="col-auto">
-                            <label for="start_date" class="form-label">Start Date</label>
-                            <input type="date" name="start_date" id="start_date" class="form-control" value="{{ start_date }}">
-                        </div>
-                        <div class="col-auto">
-                            <label for="end_date" class="form-label">End Date</label>
-                            <input type="date" name="end_date" id="end_date" class="form-control" value="{{ end_date }}">
-                        </div>
-                        <div class="col-auto align-self-end">
-                            <button type="submit" class="btn btn-primary">Filter</button>
-                        </div>
+    <!-- Filter Bar -->
+    <div class="card filter-card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ start_date|default:'' }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ end_date|default:'' }}" required>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-filter"></i> Generate Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-                      {% if user.is_superuser %}
-<div class="col-auto align-self-end">
-    <button type="submit" name="distribute" value="true" class="btn btn-warning" onclick="return confirm('Distribute profit/loss to sponsors?')">Distribute to Sponsors</button>
-</div>
-{% endif %}
+    <!-- Report Period -->
+    <div class="alert alert-info fade-in mb-4">
+        <i class="bi bi-calendar-range me-2"></i>
+        <strong>Report Period:</strong> {{ start_date }} to {{ end_date }}
+    </div>
 
-
-                        <div class="col-auto align-self-end">
-                            <button type="submit" name="export" value="pdf" class="btn btn-info">PDF</button>
-                            <button type="submit" name="export" value="excel" class="btn btn-success">Excel</button>
-                        </div>
-                    </form>
-
-                    <!-- Summary Cards -->
-                    <div class="row mb-4">
-                        <div class="col-md-6 col-lg-3 mb-3">
-                            <div class="card bg-primary text-white h-100">
-                                <div class="card-body">
-                                    <h5 class="card-title">Sales Revenue</h5>
-                                    <p class="card-text display-6">{{ sales|floatformat:2 }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3 mb-3">
-                            <div class="card bg-secondary text-white h-100">
-                                <div class="card-body">
-                                    <h5 class="card-title">Purchase Orders</h5>
-                                    <p class="card-text display-6">{{ purchases|floatformat:2 }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3 mb-3">
-                            <div class="card bg-warning text-dark h-100">
-                                <div class="card-body">
-                                    <h5 class="card-title">Salaries Paid</h5>
-                                    <p class="card-text display-6">{{ salaries|floatformat:2 }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3 mb-3">
-                            <div class="card bg-info text-white h-100">
-                                <div class="card-body">
-                                    <h5 class="card-title">Extra Expenses</h5>
-                                    <p class="card-text display-6">{{ expenses|floatformat:2 }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Detailed Table -->
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Item</th>
-                                    <th>Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr><td>Sales Revenue</td><td>{{ sales|floatformat:2 }}</td></tr>
-                                <tr><td>Purchase Orders</td><td>{{ purchases|floatformat:2 }}</td></tr>
-                                <tr><td>Salaries Paid</td><td>{{ salaries|floatformat:2 }}</td></tr>
-                                <tr><td>Extra Expenses</td><td>{{ expenses|floatformat:2 }}</td></tr>
-                                <tr class="table-secondary"><td><strong>Total Expenses</strong></td><td><strong>{{ total_expenses|floatformat:2 }}</strong></td></tr>
-                                <tr class="{% if profit_loss >= 0 %}table-success{% else %}table-danger{% endif %}">
-
-                                    <tr class="table-info">
-    <td><strong>Sponsor Profit Share</strong></td>
-    <td><strong>{{ profit_loss|floatformat:2 }}</strong></td>
-</tr>
-<tr class="table-success">
-    <td><strong>Net Profit After Distribution</strong></td>
-    <td><strong>0.00</strong></td>
-</tr>
-
-                                    <td><strong>Profit / Loss</strong></td>
-                                    <td><strong>{{ profit_loss|floatformat:2 }}</strong></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="bi bi-cart-check"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Sales Revenue</p>
+                    <h3 class="text-success">₹{{ sales|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon warning">
+                    <i class="bi bi-cart"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Purchase Orders</p>
+                    <h3 class="text-warning">₹{{ purchases|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Salaries Paid</p>
+                    <h3 class="text-info">₹{{ salaries|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon danger">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Extra Expenses</p>
+                    <h3 class="text-danger">₹{{ expenses|floatformat:2 }}</h3>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Profit/Loss Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card summary-card">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-calculator me-2"></i>Expense Breakdown</h5>
+                    <table class="table table-sm">
+                        <tr>
+                            <td>Purchase Orders</td>
+                            <td class="text-end">₹{{ purchases|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Salaries Paid</td>
+                            <td class="text-end">₹{{ salaries|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Extra Expenses</td>
+                            <td class="text-end">₹{{ expenses|floatformat:2 }}</td>
+                        </tr>
+                        <tr class="fw-bold">
+                            <td>Total Expenses</td>
+                            <td class="text-end">₹{{ total_expenses|floatformat:2 }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card result-card {% if profit_loss >= 0 %}profit{% else %}loss{% endif %}">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="bi bi-{% if profit_loss >= 0 %}trophy{% else %}exclamation-circle{% endif %} me-2"></i>
+                        {% if profit_loss >= 0 %}Net Profit{% else %}Net Loss{% endif %}
+                    </h5>
+                    <div class="result-amount">
+                        ₹{{ profit_loss|floatformat:2 }}
+                    </div>
+                    <p class="result-meta">
+                        Sales Revenue (₹{{ sales|floatformat:2 }}) - Total Expenses (₹{{ total_expenses|floatformat:2 }})
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribution Note -->
+    {% if user.is_superuser and profit_loss != 0 %}
+    <div class="alert alert-warning fade-in">
+        <i class="bi bi-share me-2"></i>
+        <strong>Ready to distribute?</strong> Click the "Distribute to Sponsors" button above to share this
+        {% if profit_loss >= 0 %}profit{% else %}loss{% endif %} with sponsors according to their configured percentages.
+    </div>
+    {% endif %}
 </div>
+
+<!-- Page-specific Styles -->
+<style>
+    .profit-loss-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .filter-card {
+        border: 1px solid var(--gray-light);
+    }
+
+    .summary-card {
+        border: none;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .result-card {
+        border: none;
+        box-shadow: var(--shadow-md);
+    }
+
+    .result-card.profit {
+        background: linear-gradient(135deg, var(--success-light) 0%, var(--white) 100%);
+        border-left: 4px solid var(--success);
+    }
+
+    .result-card.loss {
+        background: linear-gradient(135deg, var(--danger-light) 0%, var(--white) 100%);
+        border-left: 4px solid var(--danger);
+    }
+
+    .result-amount {
+        font-size: 3.5rem;
+        font-weight: 800;
+        margin: var(--spacing-md) 0;
+    }
+
+    .result-card.profit .result-amount {
+        color: var(--success);
+    }
+
+    .result-card.loss .result-amount {
+        color: var(--danger);
+    }
+
+    .result-meta {
+        color: var(--gray);
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    @media (max-width: 768px) {
+        .result-amount {
+            font-size: 2.5rem;
+        }
+    }
+</style>
 {% endblock %}

@@ -1,62 +1,213 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Employees - ERP System{% endblock %}
+{% block title %}Employees - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-people"></i>{% endblock %}
+{% block page_title %}Employee Management{% endblock %}
+
+{% block page_actions %}
+{% if user.is_superuser %}
+<a href="{% url 'employee_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle"></i> Add New Employee
+</a>
+{% endif %}
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h2 class="mb-0" style="color: #0d6efd;">Employees</h2>
-                        {% if user.is_superuser %}
-                        <a href="{% url 'employee_create' %}" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> Add Employee
-                        </a>
-                        {% endif %}
-                    </div>
+<div class="employee-list-container">
 
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Position</th>
-                                    <th>Monthly Salary</th>
-                                    <th>Phone</th>
-                                    <th>Email</th>
-                                    <th>Hire Date</th>
-                                    <th>Actions</th>
-                                 </thead>
-                            <tbody>
-                                {% for emp in employees %}
-                                <tr>
-                                    <td>{{ emp.name }}</td>
-                                    <td>{{ emp.position }}</td>
-                                    <td>{{ emp.monthly_salary }}</td>
-                                    <td>{{ emp.phone|default:"-" }}</td>
-                                    <td>{{ emp.email|default:"-" }}</td>
-                                    <td>{{ emp.hire_date|date:"M d, Y" }}</td>
-                                    <td>
-                                        <a href="{% url 'employee_edit' emp.pk %}" class="btn btn-sm btn-warning">Edit</a>
-                                        <a href="{% url 'employee_delete' emp.pk %}" class="btn btn-sm btn-danger">Delete</a>
-                                        <!-- Generate Salary Button -->
-                                        <a href="{% url 'generate_salary_form' %}?employee={{ emp.id }}" class="btn btn-sm btn-info">
-                                            <i class="bi bi-calculator"></i> Salary
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="7" class="text-center text-muted">No employees found.{% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+    {% if employees %}
+    <!-- Summary Card -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Total Employees</p>
+                    <h3>{{ employees|length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Monthly Payroll</p>
+                    <h3>—</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <p>Present Today</p>
+                    <h3>—</h3>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Employees Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>All Employees</h5>
+            <span class="badge badge-primary">{{ employees|length }} employees</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Position</th>
+                            <th>Monthly Salary</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Hire Date</th>
+                            {% if user.is_superuser %}
+                            <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in employees %}
+                        <tr>
+                            <td data-label="Name">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="employee-avatar">
+                                        {{ employee.name|first|upper }}
+                                    </div>
+                                    <strong>{{ employee.name }}</strong>
+                                </div>
+                            </td>
+                            <td data-label="Position">
+                                <span class="badge badge-info">{{ employee.position }}</span>
+                            </td>
+                            <td data-label="Monthly Salary">
+                                <span class="fw-semibold">₹{{ employee.monthly_salary|floatformat:2 }}</span>
+                            </td>
+                            <td data-label="Phone">
+                                {% if employee.phone %}
+                                    <i class="bi bi-telephone me-1"></i>{{ employee.phone }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Email">
+                                {% if employee.email %}
+                                    <i class="bi bi-envelope me-1"></i>{{ employee.email }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Hire Date">
+                                <i class="bi bi-calendar me-1"></i>{{ employee.hire_date|date:"M d, Y" }}
+                            </td>
+                            {% if user.is_superuser %}
+                            <td data-label="Actions">
+                                <div class="action-group">
+                                    <a href="{% url 'employee_edit' employee.pk %}" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'employee_delete' employee.pk %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this employee?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle"></i> Total {{ employees|length }} employees
+                </small>
+                {% if user.is_superuser %}
+                <a href="{% url 'employee_create' %}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> Add Employee
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state-card">
+        <div class="empty-state-icon">
+            <i class="bi bi-people"></i>
+        </div>
+        <h3>No Employees Found</h3>
+        <p>Start by adding your first employee to the system.</p>
+        {% if user.is_superuser %}
+        <a href="{% url 'employee_create' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle"></i> Add First Employee
+        </a>
+        {% else %}
+        <p class="text-muted">Please contact an administrator to add employees.</p>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
+
+<!-- Page-specific Styles -->
+<style>
+    .employee-list-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .employee-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: var(--primary-light);
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .empty-state-card {
+        text-align: center;
+        padding: var(--spacing-3xl) var(--spacing-xl);
+        background: var(--white);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-md);
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto var(--spacing-xl);
+        background: var(--primary-light);
+        color: var(--primary);
+        border-radius: var(--radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+    }
+
+    .empty-state-card h3 {
+        margin-bottom: var(--spacing-sm);
+        color: var(--dark);
+    }
+
+    .empty-state-card p {
+        color: var(--gray);
+        margin-bottom: var(--spacing-xl);
+    }
+</style>
 {% endblock %}

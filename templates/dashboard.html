@@ -1,268 +1,788 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Dashboard - ERP System{% endblock %}
+{% block title %}Dashboard | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-speedometer2"></i>{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Welcome Row -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <h1 class="display-6 mb-0" style="color: #0d6efd;">Welcome, {{ user.username }}!</h1>
-                    <p class="text-muted">Here's an overview of your business performance.</p>
+<div class="dashboard-wrapper">
+    <!-- Welcome Section -->
+    <div class="welcome-banner">
+        <div class="welcome-content">
+            <div class="greeting-chip">
+                <i class="bi bi-calendar-heart"></i>
+                <span id="currentDate"></span>
+            </div>
+            <h2>
+                Welcome back, <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                <span class="wave-emoji">👋</span>
+            </h2>
+            <p class="text-white-50 mb-0">Here's what's happening with your business today.</p>
+        </div>
+        <div class="date-badge">
+            <i class="bi bi-calendar-week"></i>
+            <span id="fullDate"></span>
+        </div>
+    </div>
+
+    <!-- Quick Action Buttons -->
+    <div class="action-grid">
+        <a href="{% url 'processing_add' %}" class="action-btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <i class="bi bi-gear-wide-connected"></i>
+            <span>Processing</span>
+        </a>
+        <a href="{% url 'create_purchase_order' %}" class="action-btn" style="background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);">
+            <i class="bi bi-cart-plus"></i>
+            <span>Purchase</span>
+        </a>
+        <a href="{% url 'sale_add' %}" class="action-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+            <i class="bi bi-cash-stack"></i>
+            <span>Sale</span>
+        </a>
+        <a href="{% url 'attendance_add' %}" class="action-btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">
+            <i class="bi bi-calendar-check"></i>
+            <span>Attendance</span>
+        </a>
+    </div>
+
+    <!-- KPI Cards Row -->
+    <div class="row g-3 g-md-4 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="kpi-card revenue">
+                <div class="kpi-icon">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <div class="kpi-stats">
+                    <span class="kpi-label">Total Revenue</span>
+                    <h3 class="kpi-number">₹{{ total_sales_revenue|floatformat:2 }}</h3>
+                    <a href="{% url 'sale_list' %}" class="kpi-link">View Details →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="kpi-card {% if profit_loss >= 0 %}profit{% else %}loss{% endif %}">
+                <div class="kpi-icon">
+                    <i class="bi bi-{% if profit_loss >= 0 %}arrow-up{% else %}arrow-down{% endif %}"></i>
+                </div>
+                <div class="kpi-stats">
+                    <span class="kpi-label">Net {% if profit_loss >= 0 %}Profit{% else %}Loss{% endif %}</span>
+                    <h3 class="kpi-number">₹{{ profit_loss|floatformat:2 }}</h3>
+                    <a href="{% url 'profit_loss_report' %}" class="kpi-link">View Report →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="kpi-card cash">
+                <div class="kpi-icon">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+                <div class="kpi-stats">
+                    <span class="kpi-label">Cash Balance</span>
+                    <h3 class="kpi-number">₹{{ cash_balance|floatformat:2 }}</h3>
+                    <span class="kpi-status">Available Now</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="kpi-card sponsor">
+                <div class="kpi-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="kpi-stats">
+                    <span class="kpi-label">Sponsor Funds</span>
+                    <h3 class="kpi-number">₹{{ net_sponsor_funds|floatformat:2 }}</h3>
+                    <a href="{% url 'sponsor_list' %}" class="kpi-link">View Sponsors →</a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Metrics Cards (clickable) -->
-    <div class="row g-4 mb-4">
-        <!-- Sponsor Deposits -->
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-primary">Sponsor Deposits</h5>
-                            <i class="bi bi-cash-stack fs-1 text-primary"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_deposits|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view sponsors</small>
-                    </div>
-                </div>
-            </a>
+    <!-- Inventory & Production Section -->
+    <div class="section-card mb-4">
+        <div class="section-header">
+            <div class="section-title">
+                <i class="bi bi-box-seam"></i>
+                <h4>Inventory & Production</h4>
+            </div>
+            <span class="live-badge">Live Updates</span>
         </div>
-        <!-- Sponsor Credits -->
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-warning">Sponsor Credits</h5>
-                            <i class="bi bi-credit-card-2-front fs-1 text-warning"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_credits|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view sponsors</small>
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <a href="{% url 'purchase_order_list' %}" class="metric-tile">
+                    <div class="metric-icon purple">
+                        <i class="bi bi-cart"></i>
                     </div>
-                </div>
-            </a>
-        </div>
-        <!-- Net Sponsor Funds -->
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'sponsor_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-success">Net Sponsor Funds</h5>
-                            <i class="bi bi-piggy-bank fs-1 text-success"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ net_sponsor_funds|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view sponsors</small>
+                    <div class="metric-data">
+                        <small>Raw Purchased</small>
+                        <strong>₹{{ total_raw_purchased_value|floatformat:2 }}</strong>
                     </div>
-                </div>
-            </a>
-        </div>
-        <!-- Cash Balance -->
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'dashboard' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-info">Cash Balance</h5>
-                            <i class="bi bi-wallet2 fs-1 text-info"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ cash_balance|floatformat:2 }}</p>
-                        <small class="text-muted">Financial health</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="{% url 'processing_list' %}" class="metric-tile">
+                    <div class="metric-icon orange">
+                        <i class="bi bi-arrow-down"></i>
                     </div>
-                </div>
-            </a>
+                    <div class="metric-data">
+                        <small>Raw Consumed</small>
+                        <strong>{{ total_raw_consumed_quantity|floatformat:0 }} units</strong>
+                    </div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="{% url 'final_material_list' %}" class="metric-tile">
+                    <div class="metric-icon green">
+                        <i class="bi bi-cubes"></i>
+                    </div>
+                    <div class="metric-data">
+                        <small>Final Produced</small>
+                        <strong>{{ total_final_produced|floatformat:0 }} units</strong>
+                    </div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="{% url 'stock_list' %}" class="metric-tile">
+                    <div class="metric-icon blue">
+                        <i class="bi bi-boxes"></i>
+                    </div>
+                    <div class="metric-data">
+                        <small>Stock Status</small>
+                        <strong>View →</strong>
+                    </div>
+                </a>
+            </div>
         </div>
     </div>
 
-    <!-- Second Row: Raw Material & Final Material -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'purchase_order_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-secondary">Raw Material Purchased</h5>
-                            <i class="bi bi-box-seam fs-1 text-secondary"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_raw_purchased_value|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view purchase orders</small>
-                    </div>
-                </div>
-            </a>
+    <!-- Financials Section -->
+    <div class="section-card mb-4">
+        <div class="section-header">
+            <div class="section-title">
+                <i class="bi bi-calculator"></i>
+                <h4>Expenses & Financials</h4>
+            </div>
         </div>
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'processing_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-dark">Raw Material Consumed</h5>
-                            <i class="bi bi-arrow-down-circle fs-1 text-dark"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_raw_consumed_quantity|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view processing</small>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <a href="{% url 'salary_list' %}" class="metric-tile horizontal">
+                    <div class="metric-icon yellow">
+                        <i class="bi bi-people"></i>
                     </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'final_material_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-primary">Final Material Produced</h5>
-                            <i class="bi bi-gear fs-1 text-primary"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_final_produced|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view final materials</small>
+                    <div class="metric-data">
+                        <small>Salaries Paid</small>
+                        <strong>₹{{ total_salaries_paid|floatformat:2 }}</strong>
                     </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <a href="{% url 'sale_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-success">Sales Revenue</h5>
-                            <i class="bi bi-currency-dollar fs-1 text-success"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ total_sales_revenue|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view sales</small>
+                </a>
+            </div>
+            <div class="col-12 col-md-4">
+                <a href="{% url 'expense_list' %}" class="metric-tile horizontal">
+                    <div class="metric-icon red">
+                        <i class="bi bi-receipt"></i>
                     </div>
-                </div>
-            </a>
+                    <div class="metric-data">
+                        <small>Extra Expenses</small>
+                        <strong>₹{{ total_extra_expenses|floatformat:2 }}</strong>
+                    </div>
+                </a>
+            </div>
+            <div class="col-12 col-md-4">
+                <a href="{% url 'sponsor_list' %}" class="metric-tile horizontal">
+                    <div class="metric-icon indigo">
+                        <i class="bi bi-bank"></i>
+                    </div>
+                    <div class="metric-data">
+                        <small>Total Deposits</small>
+                        <strong>₹{{ total_deposits|floatformat:2 }}</strong>
+                    </div>
+                </a>
+            </div>
         </div>
     </div>
 
-    <!-- Third Row: Expenses & Profit -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-6 col-xl-4">
-            <a href="{% url 'salary_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-warning">Salaries Paid</h5>
-                            <i class="bi bi-people fs-1 text-warning"></i>
+    <!-- Recent Activity Section -->
+    <div class="row g-3 g-md-4">
+        <div class="col-12 col-lg-6">
+            <div class="activity-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="bi bi-cart-check text-success"></i>
+                        <h5>Recent Sales</h5>
+                    </div>
+                    <a href="{% url 'sale_list' %}" class="view-link">All Sales →</a>
+                </div>
+                <div class="activity-list">
+                    {% if recent_sales %}
+                        {% for sale in recent_sales|slice:":5" %}
+                        <div class="activity-row">
+                            <div class="activity-icon sale-bg">
+                                <i class="bi bi-box-arrow-up"></i>
+                            </div>
+                            <div class="activity-details">
+                                <div class="activity-info">
+                                    <span class="product-name">{{ sale.final_material.name|truncatechars:25 }}</span>
+                                    <span class="sale-amount">₹{{ sale.total_revenue|floatformat:2 }}</span>
+                                </div>
+                                <div class="activity-meta">
+                                    <span>{{ sale.customer_name|default:"Walk-in Customer" }}</span>
+                                    <span>{{ sale.date|date:"d M Y" }}</span>
+                                </div>
+                            </div>
                         </div>
-                        <p class="card-text display-6 fw-bold">{{ total_salaries_paid|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view salary records</small>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <a href="{% url 'expense_list' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-danger">Extra Expenses</h5>
-                            <i class="bi bi-receipt fs-1 text-danger"></i>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-activity">
+                            <i class="bi bi-inbox"></i>
+                            <p>No sales recorded yet</p>
+                            <a href="{% url 'sale_add' %}" class="btn btn-sm btn-primary mt-2">Record Sale</a>
                         </div>
-                        <p class="card-text display-6 fw-bold">{{ total_extra_expenses|floatformat:2 }}</p>
-                        <small class="text-muted">Click to view expenses</small>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <a href="{% url 'profit_loss_report' %}" class="text-decoration-none">
-                <div class="card h-100 shadow-sm border-0 rounded-4 interactive-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h5 class="card-title text-{% if profit_loss >= 0 %}success{% else %}danger{% endif %}">Profit / Loss</h5>
-                            <i class="bi bi-graph-up fs-1 text-{% if profit_loss >= 0 %}success{% else %}danger{% endif %}"></i>
-                        </div>
-                        <p class="card-text display-6 fw-bold">{{ profit_loss|floatformat:2 }}</p>
-                        <small class="text-muted">Click for detailed report</small>
-                    </div>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    <!-- Optional: Recent Activity / Charts -->
-    <div class="row g-4">
-        <div class="col-12 col-xl-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-header bg-transparent border-0 pt-4">
-                    <h5 class="mb-0">Recent Sales</h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Customer</th>
-                                    <th>Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for sale in recent_sales %}
-                                <tr>
-                                    <td>{{ sale.date|date:"M d" }}</td>
-                                    <td>{{ sale.customer_name|default:"Walk-in" }}</td>
-                                    <td>{{ sale.total_revenue|floatformat:2 }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="3" class="text-muted">No recent sales.{% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
-        <div class="col-12 col-xl-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-header bg-transparent border-0 pt-4">
-                    <h5 class="mb-0">Recent Purchase Orders</h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Order ID</th>
-                                    <th>Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for po in recent_purchase_orders %}
-                                <tr>
-                                    <td>{{ po.order_date|date:"M d" }}</td>
-                                    <td>#{{ po.id }}</td>
-                                    <td>{{ po.grand_total|floatformat:2 }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="3" class="text-muted">No recent purchase orders.{% endfor %}
-                            </tbody>
-                        </table>
+        <div class="col-12 col-lg-6">
+            <div class="activity-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="bi bi-cart text-primary"></i>
+                        <h5>Recent Purchase Orders</h5>
                     </div>
+                    <a href="{% url 'purchase_order_list' %}" class="view-link">All Orders →</a>
+                </div>
+                <div class="activity-list">
+                    {% if recent_purchase_orders %}
+                        {% for po in recent_purchase_orders|slice:":5" %}
+                        <div class="activity-row">
+                            <div class="activity-icon purchase-bg">
+                                <i class="bi bi-box-arrow-down"></i>
+                            </div>
+                            <div class="activity-details">
+                                <div class="activity-info">
+                                    <span class="product-name">PO #{{ po.id }}</span>
+                                    <span class="sale-amount">₹{{ po.grand_total|floatformat:2 }}</span>
+                                </div>
+                                <div class="activity-meta">
+                                    <span>{{ po.get_payment_method_display }}</span>
+                                    <span>{{ po.order_date|date:"d M Y" }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-activity">
+                            <i class="bi bi-inbox"></i>
+                            <p>No purchase orders yet</p>
+                            <a href="{% url 'create_purchase_order' %}" class="btn btn-sm btn-primary mt-2">Create Order</a>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const fullDateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('fullDate').textContent = now.toLocaleDateString(undefined, fullDateOptions);
+        document.getElementById('currentDate').textContent = now.toLocaleDateString();
+    });
+</script>
+
 <style>
-    .interactive-card {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        cursor: pointer;
+    .dashboard-wrapper {
+        max-width: 100%;
+        overflow-x: hidden;
     }
-    .interactive-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.15) !important;
+
+    /* Welcome Banner */
+    .welcome-banner {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 24px 28px;
+        margin-bottom: 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        color: white;
     }
-    a .card {
-        color: inherit;
+
+    .greeting-chip {
+        background: rgba(255, 255, 255, 0.2);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 50px;
+        font-size: 13px;
+        margin-bottom: 12px;
+        width: fit-content;
+    }
+
+    .welcome-content h2 {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .user-name {
+        background: rgba(255, 255, 255, 0.3);
+        padding: 4px 12px;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .wave-emoji {
+        margin-left: 8px;
+    }
+
+    .date-badge {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        padding: 10px 20px;
+        border-radius: 50px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
+
+    /* Action Grid */
+    .action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+    }
+
+    .action-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px;
+        border-radius: 16px;
+        text-decoration: none;
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+    .action-btn i {
+        font-size: 20px;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        color: white;
+    }
+
+    /* KPI Cards */
+    .kpi-card {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .kpi-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        flex-shrink: 0;
+    }
+
+    .revenue .kpi-icon { background: #dbeafe; color: #2563eb; }
+    .profit .kpi-icon { background: #dcfce7; color: #16a34a; }
+    .loss .kpi-icon { background: #fee2e2; color: #dc2626; }
+    .cash .kpi-icon { background: #cffafe; color: #0891b2; }
+    .sponsor .kpi-icon { background: #fef3c7; color: #d97706; }
+
+    .kpi-stats {
+        flex: 1;
+    }
+
+    .kpi-label {
+        font-size: 13px;
+        color: #64748b;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .kpi-number {
+        font-size: 24px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 8px 0;
+    }
+
+    .kpi-link, .kpi-status {
+        font-size: 12px;
+        text-decoration: none;
+    }
+
+    .kpi-link {
+        color: #3b82f6;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .kpi-status {
+        color: #64748b;
+    }
+
+    /* Section Cards */
+    .section-card {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .section-title i {
+        font-size: 22px;
+        color: #3b82f6;
+    }
+
+    .section-title h4 {
+        margin: 0;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .live-badge {
+        background: #dcfce7;
+        color: #16a34a;
+        padding: 4px 12px;
+        border-radius: 50px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    /* Metric Tiles */
+    .metric-tile {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+    }
+
+    .metric-tile:hover {
+        background: white;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .metric-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .metric-icon.purple { background: #f3e8ff; color: #9333ea; }
+    .metric-icon.orange { background: #fff7ed; color: #ea580c; }
+    .metric-icon.green { background: #f0fdf4; color: #16a34a; }
+    .metric-icon.blue { background: #eff6ff; color: #2563eb; }
+    .metric-icon.yellow { background: #fffbeb; color: #d97706; }
+    .metric-icon.red { background: #fff1f2; color: #e11d48; }
+    .metric-icon.indigo { background: #e0e7ff; color: #4f46e5; }
+
+    .metric-data {
+        flex: 1;
+    }
+
+    .metric-data small {
+        font-size: 11px;
+        color: #64748b;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .metric-data strong {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    /* Activity Panels */
+    .activity-panel {
+        background: white;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .panel-title i {
+        font-size: 18px;
+    }
+
+    .panel-title h5 {
+        margin: 0;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .view-link {
+        color: #3b82f6;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .activity-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .activity-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background 0.2s;
+    }
+
+    .activity-row:hover {
+        background: #f8fafc;
+    }
+
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .sale-bg { background: #dcfce7; color: #16a34a; }
+    .purchase-bg { background: #dbeafe; color: #2563eb; }
+
+    .activity-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .activity-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .product-name {
+        font-weight: 600;
+        color: #0f172a;
+        font-size: 14px;
+    }
+
+    .sale-amount {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 14px;
+    }
+
+    .activity-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #64748b;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .empty-activity {
+        text-align: center;
+        padding: 48px 20px;
+    }
+
+    .empty-activity i {
+        font-size: 48px;
+        color: #cbd5e1;
+        margin-bottom: 16px;
+    }
+
+    .empty-activity p {
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    /* Scrollbar */
+    .activity-list::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .activity-list::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    .activity-list::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .welcome-banner {
+            padding: 20px;
+        }
+
+        .welcome-content h2 {
+            font-size: 24px;
+        }
+
+        .kpi-number {
+            font-size: 20px;
+        }
+
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .welcome-banner {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .greeting-chip {
+            margin: 0 auto 12px auto;
+        }
+
+        .action-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .action-btn span {
+            display: inline;
+        }
+
+        .kpi-card {
+            padding: 16px;
+        }
+
+        .kpi-number {
+            font-size: 18px;
+        }
+
+        .section-card {
+            padding: 16px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .welcome-content h2 {
+            font-size: 20px;
+        }
+
+        .date-badge {
+            font-size: 12px;
+            padding: 8px 16px;
+        }
+
+        .action-btn {
+            padding: 10px;
+        }
+
+        .action-btn i {
+            font-size: 18px;
+        }
+
+        .action-btn span {
+            font-size: 12px;
+        }
+
+        .metric-tile {
+            padding: 12px;
+        }
+
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+        }
+
+        .metric-data strong {
+            font-size: 14px;
+        }
+
+        .panel-header {
+            padding: 12px 16px;
+        }
+
+        .activity-row {
+            padding: 12px 16px;
+        }
     }
 </style>
 {% endblock %}

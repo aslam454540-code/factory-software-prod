@@ -1,104 +1,149 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{{ sponsor.name }} - Sponsor Details{% endblock %}
+{% block title %}{{ sponsor.name }} - Sponsor Details - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-person-lines-fill"></i>{% endblock %}
+{% block page_title %}{{ sponsor.name }}{% endblock %}
+
+{% block page_actions %}
+<div class="action-group">
+    <a href="{% url 'sponsor_report_pdf' sponsor.pk %}" class="btn btn-outline-danger" target="_blank">
+        <i class="bi bi-file-pdf"></i> Export PDF
+    </a>
+    <a href="{% url 'sponsor_report_excel' sponsor.pk %}" class="btn btn-outline-success">
+        <i class="bi bi-file-excel"></i> Export Excel
+    </a>
+    <a href="{% url 'sponsor_edit' sponsor.pk %}" class="btn btn-warning">
+        <i class="bi bi-pencil"></i> Edit Sponsor
+    </a>
+    <a href="{% url 'sponsor_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-12">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h2 class="mb-0" style="color: #0d6efd;">{{ sponsor.name }}</h2>
-                        <div>
-                            <a href="{% url 'sponsor_list' %}" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left"></i> Back
-                            </a>
-                        </div>
-                    </div>
+<div class="sponsor-detail-container">
 
-                    <!-- Sponsor Info Cards -->
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card bg-light border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-muted">Contact Person</h6>
-                                    <p class="mb-0 fw-bold">{{ sponsor.contact_person|default:"-" }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card bg-light border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-muted">Phone</h6>
-                                    <p class="mb-0 fw-bold">{{ sponsor.phone|default:"-" }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card bg-light border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-muted">Email</h6>
-                                    <p class="mb-0 fw-bold">{{ sponsor.email|default:"-" }}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <div class="card bg-light border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-muted">Address</h6>
-                                    <p class="mb-0">{{ sponsor.address|default:"-" }}</p>
-                                </div>
-                            </div>
-                        </div>
+    <div class="row g-4">
+        <!-- Sponsor Profile Card -->
+        <div class="col-lg-5">
+            <div class="card profile-card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Sponsor Profile</h5>
+                </div>
+                <div class="card-body">
+                    <div class="sponsor-avatar-large">
+                        {{ sponsor.name|first|upper }}
                     </div>
+                    <h3 class="text-center mt-3">{{ sponsor.name }}</h3>
 
-                    <!-- Profit/Loss Percentages -->
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <div class="card bg-success text-white border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-white-50">Profit Percentage</h6>
-                                    <p class="display-6 mb-0">{{ sponsor.profit_percentage }}%</p>
-                                </div>
+                    <hr>
+
+                    <div class="profile-details">
+                        {% if sponsor.contact_person %}
+                        <div class="detail-item">
+                            <i class="bi bi-person"></i>
+                            <div>
+                                <label>Contact Person</label>
+                                <p>{{ sponsor.contact_person }}</p>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="card bg-danger text-white border-0 rounded-3">
-                                <div class="card-body">
-                                    <h6 class="text-white-50">Loss Percentage</h6>
-                                    <p class="display-6 mb-0">{{ sponsor.loss_percentage }}%</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="mb-4">
-                        {% if user.is_superuser %}
-                        <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-success me-2">
-                            <i class="bi bi-plus-circle"></i> Add Transaction
-                        </a>
                         {% endif %}
-                        <a href="{% url 'sponsor_report_pdf' sponsor.pk %}" class="btn btn-info me-2">
-                            <i class="bi bi-file-pdf"></i> PDF Report
-                        </a>
-                        <a href="{% url 'sponsor_report_excel' sponsor.pk %}" class="btn btn-success me-2">
-                            <i class="bi bi-file-excel"></i> Excel Report
-                        </a>
-                        {% if user.is_superuser %}
-                        <a href="{% url 'sponsor_delete' sponsor.pk %}" class="btn btn-danger">
-                            <i class="bi bi-trash"></i> Delete Sponsor
-                        </a>
+
+                        {% if sponsor.phone %}
+                        <div class="detail-item">
+                            <i class="bi bi-telephone"></i>
+                            <div>
+                                <label>Phone</label>
+                                <p>{{ sponsor.phone }}</p>
+                            </div>
+                        </div>
                         {% endif %}
+
+                        {% if sponsor.email %}
+                        <div class="detail-item">
+                            <i class="bi bi-envelope"></i>
+                            <div>
+                                <label>Email</label>
+                                <p>{{ sponsor.email }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if sponsor.address %}
+                        <div class="detail-item">
+                            <i class="bi bi-geo-alt"></i>
+                            <div>
+                                <label>Address</label>
+                                <p>{{ sponsor.address }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="detail-item">
+                            <i class="bi bi-calendar"></i>
+                            <div>
+                                <label>Member Since</label>
+                                <p>{{ sponsor.created_at|date:"F d, Y" }}</p>
+                            </div>
+                        </div>
                     </div>
 
                     <hr>
-                    <h4 class="mb-3">Transaction History</h4>
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="stat-box success">
+                                <label>Profit Share</label>
+                                <h4>{{ sponsor.profit_percentage }}%</h4>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box danger">
+                                <label>Loss Share</label>
+                                <h4>{{ sponsor.loss_percentage }}%</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Summary & Transactions -->
+        <div class="col-lg-7">
+            <!-- Net Position Card -->
+            <div class="card net-position-card mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <label>Net Position</label>
+                            {% with net=sponsor.net_profit_loss %}
+                            <h2 class="mb-0 {% if net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                ₹{{ net|floatformat:2 }}
+                            </h2>
+                            {% endwith %}
+                        </div>
+                        <div class="net-icon {% if sponsor.net_profit_loss >= 0 %}success{% else %}danger{% endif %}">
+                            <i class="bi bi-{% if sponsor.net_profit_loss >= 0 %}graph-up-arrow{% else %}graph-down-arrow{% endif %}"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>Transaction History</h5>
+                    <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle"></i> Add Transaction
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if transactions %}
                     <div class="table-responsive">
-                        <table class="table table-sm table-hover">
-                            <thead class="table-light">
+                        <table class="table table-hover">
+                            <thead>
                                 <tr>
                                     <th>Date</th>
                                     <th>Type</th>
@@ -107,35 +152,189 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for t in transactions %}
+                                {% for transaction in transactions %}
                                 <tr>
-                                    <td>{{ t.date|date:"M d, Y" }}</td>
-                                    <td>
-                                        {% if t.type == 'deposit' %}
-                                            <span class="badge bg-primary">Deposit</span>
-                                        {% elif t.type == 'credit' %}
-                                            <span class="badge bg-success">Credit (Profit)</span>
-                                        {% elif t.type == 'debit' %}
-                                            <span class="badge bg-danger">Debit (Loss)</span>
+                                    <td data-label="Date">
+                                        <strong>{{ transaction.date|date:"M d, Y" }}</strong>
+                                    </td>
+                                    <td data-label="Type">
+                                        {% if transaction.type == 'deposit' %}
+                                            <span class="badge badge-primary">Deposit</span>
+                                        {% elif transaction.type == 'credit' %}
+                                            <span class="badge badge-success">Credit</span>
+                                        {% elif transaction.type == 'debit' %}
+                                            <span class="badge badge-danger">Debit</span>
                                         {% endif %}
                                     </td>
-                                    <td>
-                                        {% if t.type == 'debit' %}
-                                            <span class="text-danger">- {{ t.amount }}</span>
-                                        {% else %}
-                                            <span class="text-success">+ {{ t.amount }}</span>
-                                        {% endif %}
+                                    <td data-label="Amount">
+                                        <span class="fw-bold {% if transaction.type == 'debit' %}text-danger{% else %}text-success{% endif %}">
+                                            {% if transaction.type == 'debit' %}-{% else %}+{% endif %}₹{{ transaction.amount|floatformat:2 }}
+                                        </span>
                                     </td>
-                                    <td>{{ t.description }}</td>
+                                    <td data-label="Description">
+                                        {{ transaction.description|default:"—"|truncatechars:40 }}
+                                    </td>
                                 </tr>
-                                {% empty %}
-                                <tr><td colspan="4" class="text-center text-muted">No transactions yet.{% endfor %}
+                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
+                    {% else %}
+                    <div class="empty-state-small">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <p>No transactions recorded yet.</p>
+                        <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-plus-circle"></i> Add First Transaction
+                        </a>
+                    </div>
+                    {% endif %}
                 </div>
+                {% if transactions %}
+                <div class="card-footer">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i> Showing {{ transactions|length }} transactions
+                    </small>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
+
+<!-- Page-specific Styles -->
+<style>
+    .sponsor-detail-container {
+        animation: fadeIn 0.4s ease;
+    }
+
+    .profile-card {
+        border-top: 3px solid var(--primary);
+    }
+
+    .sponsor-avatar-large {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto;
+        border-radius: var(--radius-full);
+        background: var(--primary-light);
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 2rem;
+    }
+
+    .profile-details {
+        margin: var(--spacing-md) 0;
+    }
+
+    .detail-item {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm) 0;
+        border-bottom: 1px solid var(--gray-light);
+    }
+
+    .detail-item:last-child {
+        border-bottom: none;
+    }
+
+    .detail-item i {
+        width: 24px;
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .detail-item label {
+        display: block;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--gray);
+        margin-bottom: 2px;
+    }
+
+    .detail-item p {
+        margin: 0;
+        font-weight: 500;
+        color: var(--dark);
+    }
+
+    .stat-box {
+        text-align: center;
+        padding: var(--spacing-md);
+        border-radius: var(--radius-md);
+    }
+
+    .stat-box.success {
+        background: var(--success-light);
+    }
+
+    .stat-box.danger {
+        background: var(--danger-light);
+    }
+
+    .stat-box label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--gray);
+    }
+
+    .stat-box h4 {
+        margin: var(--spacing-xs) 0 0;
+        font-weight: 700;
+    }
+
+    .stat-box.success h4 { color: var(--success); }
+    .stat-box.danger h4 { color: var(--danger); }
+
+    .net-position-card {
+        border: none;
+        background: linear-gradient(135deg, var(--white) 0%, var(--gray-lighter) 100%);
+    }
+
+    .net-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .net-icon.success {
+        background: var(--success-light);
+        color: var(--success);
+    }
+
+    .net-icon.danger {
+        background: var(--danger-light);
+        color: var(--danger);
+    }
+
+    .empty-state-small {
+        text-align: center;
+        padding: var(--spacing-xl);
+        color: var(--gray);
+    }
+
+    .empty-state-small i {
+        font-size: 2.5rem;
+        margin-bottom: var(--spacing-sm);
+        opacity: 0.5;
+    }
+
+    .empty-state-small p {
+        margin-bottom: var(--spacing-md);
+    }
+
+    @media (max-width: 768px) {
+        .profile-card {
+            margin-bottom: var(--spacing-md);
+        }
+    }
+</style>
 {% endblock %}
