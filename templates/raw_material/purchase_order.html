@@ -1,290 +1,281 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}
-    {% if order_form.instance.pk %}Edit Purchase Order #{{ order_form.instance.pk }}{% else %}Create Purchase Order{% endif %} - Asjad Brothers
-{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit Purchase Order{% else %}Create Purchase Order{% endif %} | Asjad Brothers Metal Factory{% endblock %}
 
 {% block page_icon %}<i class="bi bi-cart-plus"></i>{% endblock %}
-{% block page_title %}
-    {% if order_form.instance.pk %}Edit Purchase Order #{{ order_form.instance.pk }}{% else %}Create New Purchase Order{% endif %}
-{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Purchase Order{% else %}Create New Purchase Order{% endif %}{% endblock %}
 
 {% block page_actions %}
-<a href="{% url 'purchase_order_list' %}" class="btn btn-outline-secondary">
+<a href="{% url 'purchase_order_list' %}" class="btn btn-secondary">
     <i class="bi bi-arrow-left"></i> Back to List
 </a>
 {% endblock %}
 
 {% block content %}
-<div class="purchase-order-form-container">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <form method="post" id="purchase-order-form" novalidate>
+<div class="container-fluid">
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <form method="post" id="purchaseOrderForm">
                 {% csrf_token %}
 
-                <!-- Main Order Details -->
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Order Details</h5>
+                <!-- Order Details -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Order Date</label>
+                            {{ order_form.order_date }}
+                            {% if order_form.order_date.errors %}
+                                <div class="text-danger small">{{ order_form.order_date.errors }}</div>
+                            {% endif %}
+                        </div>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="{{ order_form.order_date.id_for_label }}" class="form-label">
-                                    Order Date <span class="text-danger">*</span>
-                                </label>
-                                {{ order_form.order_date }}
-                                {% if order_form.order_date.errors %}
-                                <div class="invalid-feedback d-block">{{ order_form.order_date.errors|striptags }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6">
-                                <label for="{{ order_form.payment_method.id_for_label }}" class="form-label">
-                                    Payment Method <span class="text-danger">*</span>
-                                </label>
-                                {{ order_form.payment_method }}
-                                {% if order_form.payment_method.errors %}
-                                <div class="invalid-feedback d-block">{{ order_form.payment_method.errors|striptags }}</div>
-                                {% endif %}
-                            </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Payment Method</label>
+                            {{ order_form.payment_method }}
+                            {% if order_form.payment_method.errors %}
+                                <div class="text-danger small">{{ order_form.payment_method.errors }}</div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
 
-                <!-- Order Items Section -->
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="bi bi-box me-2"></i>Order Items</h5>
-                    </div>
-                    <div class="card-body">
-                        {{ formset.management_form }}
-
-                        <div id="items-container">
-                            {% for item_form in formset %}
-                            <div class="item-row card mb-3">
-                                <div class="card-body">
-                                    <div class="row g-3 align-items-end">
-                                        <div class="col-md-4">
-                                            <label class="form-label">Item Name <span class="text-danger">*</span></label>
-                                            {{ item_form.item_name }}
-                                            {% if item_form.item_name.errors %}
-                                            <div class="invalid-feedback d-block">{{ item_form.item_name.errors|striptags }}</div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label">Quantity <span class="text-danger">*</span></label>
-                                            {{ item_form.quantity }}
-                                            {% if item_form.quantity.errors %}
-                                            <div class="invalid-feedback d-block">{{ item_form.quantity.errors|striptags }}</div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label">Unit</label>
-                                            {{ item_form.unit }}
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label">Unit Price <span class="text-danger">*</span></label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">₹</span>
-                                                {{ item_form.unit_price }}
-                                            </div>
-                                            {% if item_form.unit_price.errors %}
-                                            <div class="invalid-feedback d-block">{{ item_form.unit_price.errors|striptags }}</div>
-                                            {% endif %}
-                                        </div>
-                                        <div class="col-md-2">
-                                            <div class="form-check">
-                                                {{ item_form.DELETE }}
-                                                <label class="form-check-label text-danger" for="{{ item_form.DELETE.id_for_label }}">
-                                                    <i class="bi bi-trash"></i> Remove
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% if item_form.instance.pk %}
-                                    {{ item_form.id }}
+                <!-- Items Section -->
+                <h5 class="mb-3 fw-bold">Order Items</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 35%">Item Name</th>
+                                <th style="width: 15%">Quantity</th>
+                                <th style="width: 15%">Unit</th>
+                                <th style="width: 20%">Unit Price (₹)</th>
+                                <th style="width: 15%">Total (₹)</th>
+                                <th style="width: 5%"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-tbody">
+                            {{ formset.management_form }}
+                            {% for form in formset %}
+                            <tr class="item-row">
+                                <td>
+                                    {{ form.item_name }}
+                                    {{ form.id }}
+                                    {% if form.item_name.errors %}
+                                        <div class="text-danger small">{{ form.item_name.errors }}</div>
                                     {% endif %}
-                                </div>
-                            </div>
+                                </td>
+                                <td>
+                                    {{ form.quantity }}
+                                    {% if form.quantity.errors %}
+                                        <div class="text-danger small">{{ form.quantity.errors }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ form.unit }}
+                                    {% if form.unit.errors %}
+                                        <div class="text-danger small">{{ form.unit.errors }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ form.unit_price }}
+                                    {% if form.unit_price.errors %}
+                                        <div class="text-danger small">{{ form.unit_price.errors }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control item-total" readonly style="background-color: #f8f9fa;">
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-danger btn-sm remove-item" {% if forloop.first %}disabled{% endif %}>
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
                             {% endfor %}
-                        </div>
-
-                        <button type="button" id="add-item-btn" class="btn btn-outline-primary">
-                            <i class="bi bi-plus-circle"></i> Add Another Item
-                        </button>
-                    </div>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold">Subtotal:</td>
+                                <td colspan="2">
+                                    <input type="text" id="subtotal" class="form-control" readonly style="background-color: #e9ecef; font-weight: bold;">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold">GST (18%):</td>
+                                <td colspan="2">
+                                    <input type="text" id="gst" class="form-control" readonly style="background-color: #e9ecef; font-weight: bold;">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold text-success">Grand Total:</td>
+                                <td colspan="2">
+                                    <input type="text" id="grand_total" class="form-control" readonly style="background-color: #d1e7dd; font-weight: bold; color: #0f5132;">
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
 
-                <!-- Order Summary -->
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="bi bi-calculator me-2"></i>Order Summary</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="row justify-content-end">
-                            <div class="col-md-5">
-                                <table class="table table-sm">
-                                    <tr>
-                                        <td>Subtotal:</td>
-                                        <td class="text-end">
-                                            <span id="subtotal-display">₹0.00</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>VAT (18%):</td>
-                                        <td class="text-end">
-                                            <span id="vat-display">₹0.00</span>
-                                        </td>
-                                    </tr>
-                                    <tr class="fw-bold">
-                                        <td>Grand Total:</td>
-                                        <td class="text-end">
-                                            <span id="grand-total-display">₹0.00</span>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                <div class="mb-3">
+                    <button type="button" class="btn btn-outline-primary" id="add-item">
+                        <i class="bi bi-plus-circle"></i> Add Another Item
+                    </button>
                 </div>
 
-                <!-- Form Actions -->
-                <div class="d-flex justify-content-end gap-2">
-                    <a href="{% url 'purchase_order_list' %}" class="btn btn-outline-secondary">
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="bi bi-check-circle"></i>
+                        {% if form.instance.pk %}Update Purchase Order{% else %}Create Purchase Order{% endif %}
+                    </button>
+                    <a href="{% url 'purchase_order_list' %}" class="btn btn-secondary btn-lg">
                         <i class="bi bi-x-circle"></i> Cancel
                     </a>
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle"></i>
-                        {% if order_form.instance.pk %}Update Order{% else %}Create Order{% endif %}
-                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Page-specific Styles -->
 <style>
-    .purchase-order-form-container {
-        animation: fadeIn 0.4s ease;
+    .item-row input, .item-row select {
+        width: 100%;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #ced4da;
+        border-radius: 0.25rem;
     }
-
-    .item-row {
-        border: 1px solid var(--gray-light);
-        box-shadow: var(--shadow-xs);
-        background: var(--white);
-    }
-
-    .item-row:hover {
-        border-color: var(--primary-light);
-    }
-
-    .form-check-input:checked {
-        background-color: var(--danger);
-        border-color: var(--danger);
-    }
-
-    #items-container .item-row:last-child {
-        margin-bottom: 0;
+    .item-row input:focus, .item-row select:focus {
+        border-color: #86b7fe;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
     }
 </style>
 
-<!-- JavaScript for Dynamic Formset and Calculations -->
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const container = document.getElementById('items-container');
-        const addBtn = document.getElementById('add-item-btn');
-        const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+    // Get formset total forms input
+    const totalForms = document.querySelector('#id_form-TOTAL_FORMS');
+    const formPrefix = 'form';
 
-        // Display elements
-        const subtotalDisplay = document.getElementById('subtotal-display');
-        const vatDisplay = document.getElementById('vat-display');
-        const grandTotalDisplay = document.getElementById('grand-total-display');
+    // Calculate totals
+    function calculateTotals() {
+        let subtotal = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+            const quantity = parseFloat(row.querySelector('[name$="quantity"]').value) || 0;
+            const unitPrice = parseFloat(row.querySelector('[name$="unit_price"]').value) || 0;
+            const total = quantity * unitPrice;
+            const totalInput = row.querySelector('.item-total');
+            totalInput.value = total.toFixed(2);
+            subtotal += total;
+        });
 
-        // Calculate totals
-        function calculateTotals() {
-            let subtotal = 0;
+        const gst = subtotal * 0.18;
+        const grandTotal = subtotal + gst;
 
-            document.querySelectorAll('.item-row').forEach(row => {
-                const deleteCheckbox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
-                if (deleteCheckbox && deleteCheckbox.checked) return;
+        document.getElementById('subtotal').value = '₹ ' + subtotal.toFixed(2);
+        document.getElementById('gst').value = '₹ ' + gst.toFixed(2);
+        document.getElementById('grand_total').value = '₹ ' + grandTotal.toFixed(2);
+    }
 
-                const qtyInput = row.querySelector('input[name$="-quantity"]');
-                const priceInput = row.querySelector('input[name$="-unit_price"]');
+    // Add event listeners to all rows
+    function addEventListeners(row) {
+        const quantityInput = row.querySelector('[name$="quantity"]');
+        const priceInput = row.querySelector('[name$="unit_price"]');
 
-                if (qtyInput && priceInput) {
-                    const qty = parseFloat(qtyInput.value) || 0;
-                    const price = parseFloat(priceInput.value) || 0;
-                    subtotal += qty * price;
-                }
-            });
+        if (quantityInput) {
+            quantityInput.addEventListener('input', calculateTotals);
+        }
+        if (priceInput) {
+            priceInput.addEventListener('input', calculateTotals);
+        }
+    }
 
-            const vat = subtotal * 0.18;
-            const grandTotal = subtotal + vat;
+    // Add new item row
+    document.getElementById('add-item').addEventListener('click', function() {
+        const currentCount = parseInt(totalForms.value);
+        const newCount = currentCount + 1;
 
-            subtotalDisplay.textContent = `₹${subtotal.toFixed(2)}`;
-            vatDisplay.textContent = `₹${vat.toFixed(2)}`;
-            grandTotalDisplay.textContent = `₹${grandTotal.toFixed(2)}`;
+        // Get the last row and clone it
+        const lastRow = document.querySelector('.item-row:last-child');
+        const newRow = lastRow.cloneNode(true);
+
+        // Clear all input values in the new row
+        newRow.querySelectorAll('input, select').forEach(input => {
+            if (input.type !== 'hidden') {
+                input.value = '';
+            }
+        });
+
+        // Update form indices
+        newRow.querySelectorAll('[name]').forEach(element => {
+            const name = element.getAttribute('name');
+            if (name) {
+                const newName = name.replace(new RegExp(`^${formPrefix}-\\d+`), `${formPrefix}-${currentCount}`);
+                element.setAttribute('name', newName);
+                element.id = '';
+            }
+        });
+
+        // Update labels if any
+        newRow.querySelectorAll('[for]').forEach(label => {
+            const forAttr = label.getAttribute('for');
+            if (forAttr) {
+                const newFor = forAttr.replace(new RegExp(`^${formPrefix}-\\d+`), `${formPrefix}-${currentCount}`);
+                label.setAttribute('for', newFor);
+            }
+        });
+
+        // Clear delete checkbox if exists
+        const deleteCheckbox = newRow.querySelector('[name$="-DELETE"]');
+        if (deleteCheckbox) {
+            deleteCheckbox.checked = false;
         }
 
-        // Attach listeners to all quantity and price inputs
-        function attachListeners() {
-            document.querySelectorAll('input[name$="-quantity"], input[name$="-unit_price"]').forEach(input => {
-                input.removeEventListener('input', calculateTotals);
-                input.addEventListener('input', calculateTotals);
-            });
-
-            document.querySelectorAll('input[type="checkbox"][name$="-DELETE"]').forEach(checkbox => {
-                checkbox.removeEventListener('change', calculateTotals);
-                checkbox.addEventListener('change', calculateTotals);
-            });
+        // Enable remove button for new row
+        const removeBtn = newRow.querySelector('.remove-item');
+        if (removeBtn) {
+            removeBtn.disabled = false;
         }
 
-        // Add new item row
-        if (addBtn) {
-            addBtn.addEventListener('click', function() {
-                const formCount = parseInt(totalForms.value);
-                const firstRow = container.children[0];
+        // Append the new row
+        document.getElementById('items-tbody').appendChild(newRow);
 
-                if (!firstRow) return;
+        // Update total forms count
+        totalForms.value = newCount;
 
-                const newRow = firstRow.cloneNode(true);
+        // Add event listeners to new row
+        addEventListeners(newRow);
 
-                // Update all name attributes with new index
-                newRow.innerHTML = newRow.innerHTML.replace(/items-0-/g, `items-${formCount}-`);
-
-                // Clear all input values
-                newRow.querySelectorAll('input[type="text"], input[type="number"]').forEach(input => {
-                    input.value = '';
-                });
-
-                // Uncheck delete checkbox
-                const deleteCheckbox = newRow.querySelector('input[type="checkbox"]');
-                if (deleteCheckbox) {
-                    deleteCheckbox.checked = false;
-                }
-
-                // Remove any hidden ID field
-                const hiddenId = newRow.querySelector('input[type="hidden"][name$="-id"]');
-                if (hiddenId) {
-                    hiddenId.remove();
-                }
-
-                // Clear error messages
-                newRow.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
-
-                container.appendChild(newRow);
-                totalForms.value = formCount + 1;
-
-                attachListeners();
+        // Add remove event listener
+        newRow.querySelector('.remove-item').addEventListener('click', function() {
+            if (document.querySelectorAll('.item-row').length > 1) {
+                newRow.remove();
                 calculateTotals();
-            });
-        }
+                totalForms.value = document.querySelectorAll('.item-row').length;
+            }
+        });
 
-        // Initial setup
-        attachListeners();
         calculateTotals();
     });
+
+    // Remove item
+    document.querySelectorAll('.remove-item').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const row = this.closest('.item-row');
+            if (document.querySelectorAll('.item-row').length > 1) {
+                row.remove();
+                calculateTotals();
+                totalForms.value = document.querySelectorAll('.item-row').length;
+            }
+        });
+    });
+
+    // Initialize event listeners for existing rows
+    document.querySelectorAll('.item-row').forEach(row => {
+        addEventListeners(row);
+    });
+
+    // Initial calculation
+    calculateTotals();
 </script>
 {% endblock %}

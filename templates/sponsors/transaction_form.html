@@ -3,33 +3,159 @@
 
 {% block title %}Add Transaction - {{ sponsor.name }}{% endblock %}
 
+{% block page_icon %}<i class="bi bi-arrow-left-right"></i>{% endblock %}
+{% block page_title %}Add Transaction{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to Sponsor
+</a>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid mt-4">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">Add Transaction</h2>
-                    <p class="text-center text-muted">For sponsor: <strong>{{ sponsor.name }}</strong></p>
-                    <form method="post">
+            <!-- Hero Section -->
+            <div class="hero-header-small mb-4">
+                <div class="hero-content-small">
+                    <div class="hero-icon-small bg-primary">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div class="hero-text-small">
+                        <h1 class="hero-title-small">Add Transaction</h1>
+                        <p class="hero-subtitle-small">Record financial transaction for <strong>{{ sponsor.name }}</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Balances Card -->
+            <div class="current-balances-card mb-4">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="balance-item">
+                            <span class="balance-label">Investment</span>
+                            <h3 class="balance-amount text-primary">₹{{ sponsor.calculate_total_investment|floatformat:2 }}</h3>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="balance-item">
+                            <span class="balance-label">Profit/Loss</span>
+                            <h3 class="balance-amount {% if sponsor.calculate_total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                ₹{{ sponsor.calculate_total_profit_loss|floatformat:2 }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Card -->
+            <div class="corporate-card">
+                <div class="card-body p-4">
+                    <form method="post" id="transactionForm">
                         {% csrf_token %}
-                        {% for field in form %}
-                            <div class="mb-3">
-                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                                {{ field }}
-                                {% if field.help_text %}
-                                    <div class="form-text text-muted">{{ field.help_text }}</div>
-                                {% endif %}
-                                {% if field.errors %}
-                                    <div class="text-danger small">
-                                        {{ field.errors|striptags }}
+
+                        <!-- Transaction Type -->
+                        <div class="form-group mb-4">
+                            <label for="{{ form.type.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-tag me-1"></i> Transaction Type
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.type }}
+                            {% if form.type.errors %}
+                                <div class="text-danger small mt-1">{{ form.type.errors|striptags }}</div>
+                            {% endif %}
+
+                            <!-- Type Descriptions -->
+                            <div class="type-descriptions mt-2">
+                                <div class="type-desc" data-type="deposit">
+                                    <span class="type-icon">💰</span>
+                                    <div>
+                                        <strong>Deposit</strong> - Initial or additional investment. Increases Investment balance only.
                                     </div>
-                                {% endif %}
+                                </div>
+                                <div class="type-desc" data-type="credit">
+                                    <span class="type-icon">📈</span>
+                                    <div>
+                                        <strong>Credit (Profit)</strong> - Profit distribution. Increases both Investment and P&L.
+                                    </div>
+                                </div>
+                                <div class="type-desc" data-type="debit">
+                                    <span class="type-icon">📉</span>
+                                    <div>
+                                        <strong>Debit (Withdrawal)</strong> - Withdrawal from investment. Decreases Investment balance only.
+                                    </div>
+                                </div>
+                                <div class="type-desc" data-type="loss">
+                                    <span class="type-icon">🔻</span>
+                                    <div>
+                                        <strong>Loss Deduction</strong> - Loss charged to sponsor. Decreases both Investment and P&L.
+                                    </div>
+                                </div>
                             </div>
-                        {% endfor %}
-                        <div class="d-grid gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg">Save Transaction</button>
-                            <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="form-group mb-4">
+                            <label for="{{ form.amount.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-currency-rupee me-1"></i> Amount
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0">₹</span>
+                                {{ form.amount }}
+                            </div>
+                            {% if form.amount.errors %}
+                                <div class="text-danger small mt-1">{{ form.amount.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Date -->
+                        <div class="form-group mb-4">
+                            <label for="{{ form.date.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-calendar3 me-1"></i> Date
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.date }}
+                            {% if form.date.errors %}
+                                <div class="text-danger small mt-1">{{ form.date.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Description -->
+                        <div class="form-group mb-4">
+                            <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-file-text me-1"></i> Description
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">{{ form.description.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Impact Preview -->
+                        <div id="impactPreview" class="impact-preview mb-4" style="display: none;">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-calculator me-1"></i> Transaction Impact Preview</h6>
+                            <div class="impact-grid">
+                                <div class="impact-item">
+                                    <span class="impact-label">Investment Balance</span>
+                                    <span class="impact-value" id="invImpact">—</span>
+                                </div>
+                                <div class="impact-item">
+                                    <span class="impact-label">P&L Balance</span>
+                                    <span class="impact-value" id="plImpact">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle me-2"></i> Save Transaction
+                            </button>
+                            <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-arrow-left me-2"></i> Cancel
+                            </a>
                         </div>
                     </form>
                 </div>
@@ -37,4 +163,410 @@
         </div>
     </div>
 </div>
+
+<style>
+    /* Hero Section Small */
+    .hero-header-small {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 24px 32px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-header-small::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 150%;
+        height: 150%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+
+    .hero-content-small {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-icon-small {
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        color: white;
+        backdrop-filter: blur(10px);
+    }
+
+    .hero-text-small {
+        flex: 1;
+    }
+
+    .hero-title-small {
+        font-size: 24px;
+        font-weight: 700;
+        color: white;
+        margin: 0 0 4px 0;
+    }
+
+    .hero-subtitle-small {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.9);
+        margin: 0;
+    }
+
+    /* Current Balances Card */
+    .current-balances-card {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .balance-item {
+        text-align: center;
+        padding: 12px;
+        border-radius: 12px;
+        background: #f8fafc;
+    }
+
+    .balance-label {
+        font-size: 12px;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .balance-amount {
+        font-size: 24px;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    /* Corporate Card */
+    .corporate-card {
+        background: white;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    select.form-control,
+    input.form-control,
+    textarea.form-control {
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 14px;
+        transition: all 0.3s;
+        width: 100%;
+    }
+
+    select.form-control:focus,
+    input.form-control:focus,
+    textarea.form-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .input-group {
+        display: flex;
+        align-items: stretch;
+    }
+
+    .input-group-text {
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-right: none;
+        border-radius: 12px 0 0 12px;
+        padding: 0 16px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+    }
+
+    .input-group input {
+        border-radius: 0 12px 12px 0;
+        border-left: none;
+    }
+
+    /* Type Descriptions */
+    .type-descriptions {
+        display: grid;
+        gap: 8px;
+    }
+
+    .type-desc {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s;
+        opacity: 0.6;
+    }
+
+    .type-desc.active {
+        opacity: 1;
+        border-color: #3b82f6;
+        background: #eff6ff;
+    }
+
+    .type-desc .type-icon {
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .type-desc div {
+        font-size: 12px;
+        color: #475569;
+    }
+
+    .type-desc div strong {
+        display: block;
+        color: #0f172a;
+        margin-bottom: 2px;
+        font-size: 13px;
+    }
+
+    /* Impact Preview */
+    .impact-preview {
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        border-radius: 16px;
+        padding: 16px 20px;
+        border-left: 4px solid #10b981;
+    }
+
+    .impact-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .impact-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .impact-label {
+        font-size: 11px;
+        color: #64748b;
+        text-transform: uppercase;
+    }
+
+    .impact-value {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .impact-value.positive {
+        color: #10b981;
+    }
+
+    .impact-value.negative {
+        color: #dc2626;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        border: none;
+        padding: 12px 24px;
+        font-weight: 600;
+        border-radius: 12px;
+        transition: all 0.3s;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-outline-secondary {
+        border: 2px solid #e2e8f0;
+        padding: 12px 24px;
+        font-weight: 600;
+        border-radius: 12px;
+        color: #475569;
+        transition: all 0.3s;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        transform: translateY(-2px);
+    }
+
+    @media (max-width: 768px) {
+        .hero-header-small {
+            padding: 20px;
+        }
+
+        .hero-icon-small {
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+        }
+
+        .hero-title-small {
+            font-size: 20px;
+        }
+
+        .balance-amount {
+            font-size: 20px;
+        }
+
+        .card-body {
+            padding: 20px !important;
+        }
+
+        .impact-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const typeField = document.querySelector('#{{ form.type.id_for_label }}');
+        const amountField = document.querySelector('#{{ form.amount.id_for_label }}');
+        const dateField = document.querySelector('#{{ form.date.id_for_label }}');
+        const impactPreview = document.getElementById('impactPreview');
+        const invImpact = document.getElementById('invImpact');
+        const plImpact = document.getElementById('plImpact');
+
+        const currentInv = parseFloat('{{ sponsor.calculate_total_investment }}') || 0;
+        const currentPl = parseFloat('{{ sponsor.calculate_total_profit_loss }}') || 0;
+
+        // Set default date to today
+        if (dateField && !dateField.value) {
+            const today = new Date().toISOString().split('T')[0];
+            dateField.value = today;
+        }
+
+        // Format amount on blur
+        if (amountField) {
+            amountField.addEventListener('blur', function() {
+                let value = parseFloat(this.value);
+                if (!isNaN(value)) {
+                    this.value = value.toFixed(2);
+                }
+            });
+        }
+
+        // Update type descriptions visibility
+        function updateTypeDescriptions() {
+            const selectedType = typeField.value;
+            document.querySelectorAll('.type-desc').forEach(desc => {
+                if (desc.dataset.type === selectedType) {
+                    desc.classList.add('active');
+                } else {
+                    desc.classList.remove('active');
+                }
+            });
+        }
+
+        // Calculate and show impact preview
+        function updateImpactPreview() {
+            const selectedType = typeField.value;
+            const amount = parseFloat(amountField.value) || 0;
+
+            if (!selectedType || amount <= 0) {
+                impactPreview.style.display = 'none';
+                return;
+            }
+
+            let newInv = currentInv;
+            let newPl = currentPl;
+            let invChange = 0;
+            let plChange = 0;
+
+            switch(selectedType) {
+                case 'deposit':
+                    newInv += amount;
+                    invChange = amount;
+                    break;
+                case 'credit':
+                    newInv += amount;
+                    newPl += amount;
+                    invChange = amount;
+                    plChange = amount;
+                    break;
+                case 'debit':
+                    newInv -= amount;
+                    invChange = -amount;
+                    break;
+                case 'loss':
+                    newInv -= amount;
+                    newPl -= amount;
+                    invChange = -amount;
+                    plChange = -amount;
+                    break;
+            }
+
+            impactPreview.style.display = 'block';
+
+            // Investment impact
+            const invSign = invChange >= 0 ? '+' : '';
+            invImpact.innerHTML = `<span class="${invChange >= 0 ? 'positive' : 'negative'}">${invSign}₹${Math.abs(invChange).toFixed(2)}</span> → ₹${newInv.toFixed(2)}`;
+
+            // P&L impact
+            if (plChange !== 0) {
+                const plSign = plChange >= 0 ? '+' : '';
+                plImpact.innerHTML = `<span class="${plChange >= 0 ? 'positive' : 'negative'}">${plSign}₹${Math.abs(plChange).toFixed(2)}</span> → ₹${newPl.toFixed(2)}`;
+            } else {
+                plImpact.innerHTML = '<span class="text-muted">No change</span>';
+            }
+        }
+
+        // Event listeners
+        if (typeField) {
+            typeField.addEventListener('change', function() {
+                updateTypeDescriptions();
+                updateImpactPreview();
+            });
+        }
+
+        if (amountField) {
+            amountField.addEventListener('input', updateImpactPreview);
+        }
+
+        // Initialize
+        updateTypeDescriptions();
+    });
+</script>
 {% endblock %}

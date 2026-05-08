@@ -42,41 +42,53 @@
 
     {% if sales %}
     <!-- Statistics Cards -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div class="stat-icon success">
-                    <i class="bi bi-currency-dollar"></i>
-                </div>
-                <div class="stat-content">
-                    <p>Total Revenue</p>
-                    <h3>₹{{ total_revenue|floatformat:2 }}</h3>
-                </div>
+<!-- Statistics Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-currency-dollar"></i>
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div class="stat-icon primary">
-                    <i class="bi bi-cart-check"></i>
-                </div>
-                <div class="stat-content">
-                    <p>Total Sales</p>
-                    <h3>{{ sales_count }}</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div class="stat-icon info">
-                    <i class="bi bi-bar-chart"></i>
-                </div>
-                <div class="stat-content">
-                    <p>Average Sale</p>
-                    <h3>₹{{ avg_sale_value|floatformat:2 }}</h3>
-                </div>
+            <div class="stat-content">
+                <p>Total Revenue</p>
+                <h3>₹{{ total_revenue|floatformat:2 }}</h3>
             </div>
         </div>
     </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-cart-check"></i>
+            </div>
+            <div class="stat-content">
+                <p>Total Sales</p>
+                <h3>{{ sales_count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-content">
+                <p>Total Quantity Sold</p>
+                <h3>{{ total_quantity|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-bar-chart"></i>
+            </div>
+            <div class="stat-content">
+                <p>Average Sale Value</p>
+                <h3>₹{{ avg_sale_value|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
 
     <!-- Sales Table -->
     <div class="card">

@@ -1,23 +1,188 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Confirm Delete{% endblock %}
+{% block title %}Confirm Delete | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-trash"></i>{% endblock %}
+{% block page_title %}Confirm Delete{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'raw_material_list' %}" class="btn btn-secondary">
+    <i class="bi bi-arrow-left"></i> Back to List
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="card shadow-sm border-0 rounded-4">
-        <div class="card-body p-4">
-            <h2 class="text-danger mb-4">Confirm Delete</h2>
-            <p>Are you sure you want to delete <strong>Purchase Order #{{ object.id }}</strong>?</p>
-            <p><strong>Date:</strong> {{ object.order_date }}</p>
-            <p><strong>Total:</strong> ₹{{ object.grand_total|floatformat:2 }}</p>
-            <p class="text-danger">This action cannot be undone.</p>
+<div class="confirm-delete-wrapper">
+    <div class="container-fluid px-0">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-0">
+                        <div class="text-center">
+                            <div class="mb-3">
+                                <i class="bi bi-exclamation-triangle-fill display-1 text-warning"></i>
+                            </div>
+                            <h5 class="mb-0 fw-bold text-dark">Delete Raw Material</h5>
+                            <p class="text-muted small mt-2">Please confirm before proceeding</p>
+                        </div>
+                    </div>
+                    <div class="card-body text-center py-4">
+                        <!-- Material Details Card -->
+                        <div class="material-details-card mb-4">
+                            <div class="bg-light rounded-3 p-3">
+                                <p class="text-muted mb-1 small">You are about to delete:</p>
+                                <h4 class="fw-bold text-primary mb-0">{{ object.name }}</h4>
+                                <div class="mt-2">
+                                    <span class="badge bg-light text-dark border">
+                                        <i class="bi bi-rulers me-1"></i>
+                                        Unit: {{ object.unit }}
+                                    </span>
+                                    <span class="badge bg-light text-dark border ms-2">
+                                        <i class="bi bi-calculator me-1"></i>
+                                        Stock: {{ object.current_stock|floatformat:2 }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
 
-            <form method="post">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-danger">Yes, Delete</button>
-                <a href="{% url 'purchase_order_list' %}" class="btn btn-secondary">Cancel</a>
-            </form>
+                        <!-- Warning Message -->
+                        <div class="alert alert-danger bg-danger bg-opacity-10 border-0 rounded-3 mb-4">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            This action cannot be undone!
+                        </div>
+
+                        <!-- Impact Info -->
+                        <div class="impact-info mb-4">
+                            <p class="text-muted small mb-2">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                Deleting this material will affect:
+                            </p>
+                            <ul class="list-unstyled small text-muted">
+                                <li class="mb-1">
+                                    <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                                    All purchase entries for this material
+                                </li>
+                                <li class="mb-1">
+                                    <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                                    All processing entries using this material
+                                </li>
+                                <li class="mb-1">
+                                    <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                                    Stock history for this material
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <form method="post" class="mt-4">
+                            {% csrf_token %}
+                            <div class="d-flex justify-content-center gap-3">
+                                <a href="{% url 'raw_material_list' %}"
+                                   class="btn btn-outline-secondary px-4 py-2">
+                                    <i class="bi bi-x-circle me-2"></i>
+                                    Cancel
+                                </a>
+                                <button type="submit"
+                                        class="btn btn-danger px-4 py-2">
+                                    <i class="bi bi-trash me-2"></i>
+                                    Yes, Delete Material
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card-footer bg-white py-3 border-0">
+                        <div class="text-center">
+                            <small class="text-muted">
+                                <i class="bi bi-shield-shaded me-1"></i>
+                                This action is logged for security purposes
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<style>
+    .confirm-delete-wrapper {
+        max-width: 100%;
+    }
+
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .card-footer {
+        border-top: 1px solid #e9ecef;
+    }
+
+    .material-details-card {
+        transition: all 0.2s ease;
+    }
+
+    .material-details-card .bg-light {
+        background-color: #f8f9fa !important;
+        border: 1px solid #e9ecef;
+    }
+
+    .alert {
+        font-size: 0.875rem;
+    }
+
+    .btn {
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        border-color: #6c757d;
+        color: white;
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+
+    .btn-danger:hover {
+        background-color: #bb2d3b;
+        border-color: #bb2d3b;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 0.5em 0.75em;
+    }
+
+    .list-unstyled li {
+        padding: 0.25rem 0;
+    }
+
+    @media (max-width: 768px) {
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+        }
+
+        .display-1 {
+            font-size: 3rem;
+        }
+    }
+</style>
 {% endblock %}

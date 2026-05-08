@@ -27,7 +27,7 @@
 
     <div class="row g-4">
         <!-- Sponsor Profile Card -->
-        <div class="col-lg-5">
+        <div class="col-lg-4">
             <div class="card profile-card">
                 <div class="card-header">
                     <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Sponsor Profile</h5>
@@ -111,88 +111,151 @@
         </div>
 
         <!-- Financial Summary & Transactions -->
-        <div class="col-lg-7">
-            <!-- Net Position Card -->
-            <div class="card net-position-card mb-4">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <label>Net Position</label>
-                            {% with net=sponsor.net_profit_loss %}
-                            <h2 class="mb-0 {% if net >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                ₹{{ net|floatformat:2 }}
-                            </h2>
-                            {% endwith %}
+        <div class="col-lg-8">
+            <!-- Summary Cards -->
+            <div class="row g-3 mb-4">
+                <!-- Total Investment Card -->
+                <div class="col-md-6">
+                    <div class="card investment-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <label>Total Investment</label>
+                                    <h2 class="mb-0 text-primary">
+                                        ₹{{ total_investment|floatformat:2 }}
+                                    </h2>
+                                    <small class="text-muted">Deposits + Profits − Withdrawals − Losses</small>
+                                </div>
+                                <div class="investment-icon">
+                                    <i class="bi bi-wallet2"></i>
+                                </div>
+                            </div>
+
+                            <!-- Investment Breakdown -->
+                            <div class="mt-3 pt-3 border-top">
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-success">+ Deposits: ₹{{ total_deposits|floatformat:2 }}</span>
+                                    <span class="text-success">+ Profits: ₹{{ total_credits|floatformat:2 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span class="text-danger">− Withdrawals: ₹{{ total_debits|floatformat:2 }}</span>
+                                    <span class="text-danger">− Losses: ₹{{ total_losses|floatformat:2 }}</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="net-icon {% if sponsor.net_profit_loss >= 0 %}success{% else %}danger{% endif %}">
-                            <i class="bi bi-{% if sponsor.net_profit_loss >= 0 %}graph-up-arrow{% else %}graph-down-arrow{% endif %}"></i>
+                    </div>
+                </div>
+
+                <!-- Total Profit/Loss Card -->
+                <div class="col-md-6">
+                    <div class="card profitloss-card h-100 {% if total_profit_loss >= 0 %}profit-positive{% else %}profit-negative{% endif %}">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <label>Total Profit / Loss</label>
+                                    <h2 class="mb-0 {% if total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        ₹{{ total_profit_loss|floatformat:2 }}
+                                    </h2>
+                                    <small class="text-muted">Profits − Losses Only</small>
+                                </div>
+                                <div class="profitloss-icon {% if total_profit_loss >= 0 %}success{% else %}danger{% endif %}">
+                                    <i class="bi bi-{% if total_profit_loss >= 0 %}graph-up-arrow{% else %}graph-down-arrow{% endif %}"></i>
+                                </div>
+                            </div>
+
+                            <!-- P&L Breakdown -->
+                            <div class="mt-3 pt-3 border-top">
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-success">+ Profits: ₹{{ total_credits|floatformat:2 }}</span>
+                                    <span class="text-danger">− Losses: ₹{{ total_losses|floatformat:2 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span class="{% if total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %} fw-bold">
+                                        = Net: ₹{{ total_profit_loss|floatformat:2 }}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Transactions Card -->
+            <!-- Transaction Type Tabs -->
             <div class="card">
-                <div class="card-header">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>Transaction History</h5>
                     <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-primary btn-sm">
                         <i class="bi bi-plus-circle"></i> Add Transaction
                     </a>
                 </div>
+
                 <div class="card-body p-0">
-                    {% if transactions %}
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Type</th>
-                                    <th>Amount</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for transaction in transactions %}
-                                <tr>
-                                    <td data-label="Date">
-                                        <strong>{{ transaction.date|date:"M d, Y" }}</strong>
-                                    </td>
-                                    <td data-label="Type">
-                                        {% if transaction.type == 'deposit' %}
-                                            <span class="badge badge-primary">Deposit</span>
-                                        {% elif transaction.type == 'credit' %}
-                                            <span class="badge badge-success">Credit</span>
-                                        {% elif transaction.type == 'debit' %}
-                                            <span class="badge badge-danger">Debit</span>
-                                        {% endif %}
-                                    </td>
-                                    <td data-label="Amount">
-                                        <span class="fw-bold {% if transaction.type == 'debit' %}text-danger{% else %}text-success{% endif %}">
-                                            {% if transaction.type == 'debit' %}-{% else %}+{% endif %}₹{{ transaction.amount|floatformat:2 }}
-                                        </span>
-                                    </td>
-                                    <td data-label="Description">
-                                        {{ transaction.description|default:"—"|truncatechars:40 }}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                    <!-- Tabs -->
+                    <ul class="nav nav-tabs transaction-tabs" id="transactionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">
+                                All <span class="badge bg-secondary ms-1">{{ transactions|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="deposits-tab" data-bs-toggle="tab" data-bs-target="#deposits" type="button" role="tab">
+                                💰 Deposits <span class="badge bg-primary ms-1">{{ deposits|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="credits-tab" data-bs-toggle="tab" data-bs-target="#credits" type="button" role="tab">
+                                📈 Profits <span class="badge bg-success ms-1">{{ credits|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="debits-tab" data-bs-toggle="tab" data-bs-target="#debits" type="button" role="tab">
+                                📉 Withdrawals <span class="badge bg-warning ms-1">{{ debits|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="losses-tab" data-bs-toggle="tab" data-bs-target="#losses" type="button" role="tab">
+                                🔻 Losses <span class="badge bg-danger ms-1">{{ losses|length }}</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="transactionTabsContent">
+                        <!-- All Transactions -->
+                        <div class="tab-pane fade show active" id="all" role="tabpanel">
+                            {% include "sponsors/_transaction_table.html" with transactions=transactions show_impact=True %}
+                        </div>
+
+                        <!-- Deposits Only -->
+                        <div class="tab-pane fade" id="deposits" role="tabpanel">
+                            {% include "sponsors/_transaction_table.html" with transactions=deposits show_impact=False %}
+                        </div>
+
+                        <!-- Credits/Profits Only -->
+                        <div class="tab-pane fade" id="credits" role="tabpanel">
+                            {% include "sponsors/_transaction_table.html" with transactions=credits show_impact=False %}
+                        </div>
+
+                        <!-- Debits/Withdrawals Only -->
+                        <div class="tab-pane fade" id="debits" role="tabpanel">
+                            {% include "sponsors/_transaction_table.html" with transactions=debits show_impact=False %}
+                        </div>
+
+                        <!-- Losses Only -->
+                        <div class="tab-pane fade" id="losses" role="tabpanel">
+                            {% include "sponsors/_transaction_table.html" with transactions=losses show_impact=False %}
+                        </div>
                     </div>
-                    {% else %}
-                    <div class="empty-state-small">
-                        <i class="bi bi-arrow-left-right"></i>
-                        <p>No transactions recorded yet.</p>
-                        <a href="{% url 'transaction_create' sponsor.pk %}" class="btn btn-primary btn-sm">
-                            <i class="bi bi-plus-circle"></i> Add First Transaction
-                        </a>
-                    </div>
-                    {% endif %}
                 </div>
+
                 {% if transactions %}
                 <div class="card-footer">
                     <small class="text-muted">
-                        <i class="bi bi-info-circle"></i> Showing {{ transactions|length }} transactions
+                        <i class="bi bi-info-circle"></i>
+                        💰 Deposit = Investment only |
+                        📈 Credit = Investment + P&L |
+                        📉 Debit = Investment only |
+                        🔻 Loss = Investment + P&L
                     </small>
                 </div>
                 {% endif %}
@@ -201,7 +264,11 @@
     </div>
 </div>
 
-<!-- Page-specific Styles -->
+<!-- Transaction Table Partial Template -->
+<script type="text/template" id="transactionTableTemplate">
+    {% include "sponsors/_transaction_table.html" %}
+</script>
+
 <style>
     .sponsor-detail-container {
         animation: fadeIn 0.4s ease;
@@ -290,12 +357,62 @@
     .stat-box.success h4 { color: var(--success); }
     .stat-box.danger h4 { color: var(--danger); }
 
-    .net-position-card {
+    /* Investment Card */
+    .investment-card {
         border: none;
-        background: linear-gradient(135deg, var(--white) 0%, var(--gray-lighter) 100%);
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border-left: 4px solid #3b82f6;
     }
 
-    .net-icon {
+    .investment-card label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #1e40af;
+        font-weight: 600;
+    }
+
+    .investment-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-full);
+        background: rgba(59, 130, 246, 0.1);
+        color: #3b82f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+
+    /* Profit/Loss Card */
+    .profitloss-card {
+        border: none;
+        border-left: 4px solid;
+    }
+
+    .profitloss-card.profit-positive {
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        border-left-color: #10b981;
+    }
+
+    .profitloss-card.profit-negative {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border-left-color: #dc2626;
+    }
+
+    .profitloss-card label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #166534;
+        font-weight: 600;
+    }
+
+    .profitloss-card.profit-negative label {
+        color: #991b1b;
+    }
+
+    .profitloss-icon {
         width: 60px;
         height: 60px;
         border-radius: var(--radius-full);
@@ -305,35 +422,100 @@
         font-size: 1.5rem;
     }
 
-    .net-icon.success {
-        background: var(--success-light);
-        color: var(--success);
+    .profitloss-icon.success {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
     }
 
-    .net-icon.danger {
-        background: var(--danger-light);
-        color: var(--danger);
+    .profitloss-icon.danger {
+        background: rgba(220, 38, 38, 0.1);
+        color: #dc2626;
     }
 
-    .empty-state-small {
-        text-align: center;
-        padding: var(--spacing-xl);
-        color: var(--gray);
+    /* Transaction Tabs */
+    .transaction-tabs {
+        padding: 0 1rem;
+        border-bottom: 1px solid #e2e8f0;
     }
 
-    .empty-state-small i {
-        font-size: 2.5rem;
-        margin-bottom: var(--spacing-sm);
-        opacity: 0.5;
+    .transaction-tabs .nav-link {
+        border: none;
+        color: #64748b;
+        font-weight: 500;
+        padding: 1rem 1.25rem;
+        border-bottom: 2px solid transparent;
     }
 
-    .empty-state-small p {
-        margin-bottom: var(--spacing-md);
+    .transaction-tabs .nav-link:hover {
+        color: #3b82f6;
+        border-bottom-color: #bfdbfe;
+    }
+
+    .transaction-tabs .nav-link.active {
+        color: #3b82f6;
+        border-bottom-color: #3b82f6;
+        background: transparent;
+    }
+
+    .transaction-tabs .badge {
+        font-size: 0.65rem;
+    }
+
+    /* Table Styles */
+    .table-transactions th {
+        background: #f8fafc;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+    }
+
+    .impact-badge {
+        font-size: 0.75rem;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    .impact-investment {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .impact-pl {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .impact-both {
+        background: #f3e8ff;
+        color: #7c3aed;
+    }
+
+    .impact-none {
+        background: #f1f5f9;
+        color: #64748b;
     }
 
     @media (max-width: 768px) {
         .profile-card {
             margin-bottom: var(--spacing-md);
+        }
+
+        .investment-icon, .profitloss-icon {
+            width: 45px;
+            height: 45px;
+            font-size: 1.2rem;
+        }
+
+        .investment-card h2, .profitloss-card h2 {
+            font-size: 1.5rem;
+        }
+
+        .transaction-tabs .nav-link {
+            padding: 0.75rem 0.5rem;
+            font-size: 0.85rem;
         }
     }
 </style>

@@ -1,28 +1,136 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Raw Material - ERP System{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit Raw Material{% else %}Add Raw Material{% endif %} | Asjad Brothers Metal Factory{% endblock %}
+
+{% block page_icon %}<i class="bi bi-box-seam"></i>{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Raw Material{% else %}Add New Raw Material{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'raw_material_list' %}" class="btn btn-secondary">
+    <i class="bi bi-arrow-left"></i> Back to List
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">
-                        {% if form.instance.pk %}Edit{% else %}Add{% endif %} Raw Material
-                    </h2>
-                    <form method="post">
-                        {% csrf_token %}
-                        {{ form.as_p }}
-                        <div class="d-grid gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg">Save</button>
-                            <a href="{% url 'stock_list' %}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
+<div class="raw-material-form-wrapper">
+    <div class="container-fluid px-0">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0 fw-bold text-dark">
+                            <i class="bi bi-info-circle me-2"></i>
+                            {% if form.instance.pk %}Edit Material Details{% else %}Material Information{% endif %}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+
+                            <!-- Material Name -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-tag me-1"></i>Material Name
+                                </label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                                {% endif %}
+                                <div class="form-text text-muted">Enter the name of the raw material</div>
+                            </div>
+
+                            <!-- Unit -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-rulers me-1"></i>Unit of Measurement
+                                </label>
+                                {{ form.unit }}
+                                {% if form.unit.errors %}
+                                    <div class="text-danger small mt-1">{{ form.unit.errors }}</div>
+                                {% endif %}
+                                <div class="form-text text-muted">e.g., kg, ton, lb, meter, piece</div>
+                            </div>
+
+                            <!-- Current Stock -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-calculator me-1"></i>Current Stock
+                                </label>
+                                {{ form.current_stock }}
+                                {% if form.current_stock.errors %}
+                                    <div class="text-danger small mt-1">{{ form.current_stock.errors }}</div>
+                                {% endif %}
+                                <div class="form-text text-muted">Initial stock quantity (can be updated later)</div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
+                                <a href="{% url 'raw_material_list' %}" class="btn btn-outline-secondary px-4">
+                                    <i class="bi bi-x-circle me-2"></i>Cancel
+                                </a>
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    {% if form.instance.pk %}Update Material{% else %}Save Material{% endif %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .raw-material-form-wrapper {
+        max-width: 100%;
+    }
+
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .form-label {
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        color: #495057;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        padding: 0.6rem 0.75rem;
+        transition: all 0.2s ease;
+    }
+
+    .form-control:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+    }
+
+    .form-text {
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+    }
+
+    .btn {
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .border-top {
+        border-top: 1px solid #e9ecef !important;
+    }
+</style>
 {% endblock %}

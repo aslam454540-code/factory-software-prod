@@ -1,248 +1,254 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}
-    {% if form.instance.pk %}Edit Processing{% else %}New Processing{% endif %} - Asjad Brothers
-{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit Processing{% else %}Create Processing Entry{% endif %}{% endblock %}
 
-{% block page_icon %}<i class="bi bi-gear-wide-connected"></i>{% endblock %}
-{% block page_title %}
-    {% if form.instance.pk %}Edit Processing Record #{{ form.instance.pk }}{% else %}New Processing Record{% endif %}
-{% endblock %}
+{% block page_icon %}<i class="bi bi-gear"></i>{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Processing Entry{% else %}Create Processing Entry{% endif %}{% endblock %}
 
 {% block page_actions %}
-<a href="{% url 'processing_list' %}" class="btn btn-outline-secondary">
+<a href="{% url 'processing_list' %}" class="btn btn-secondary">
     <i class="bi bi-arrow-left"></i> Back to List
 </a>
 {% endblock %}
 
 {% block content %}
-<div class="processing-form-container">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">
-                        <i class="bi bi-pencil-square me-2"></i>
-                        {% if form.instance.pk %}Edit Processing Details{% else %}Enter Processing Details{% endif %}
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <form method="post" id="processing-form" novalidate>
-                        {% csrf_token %}
-
-                        <!-- Main Processing Form -->
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="{{ form.raw_material.id_for_label }}" class="form-label">
-                                    Raw Material <span class="text-danger">*</span>
-                                </label>
-                                {{ form.raw_material }}
-                                {% if form.raw_material.errors %}
-                                <div class="invalid-feedback d-block">{{ form.raw_material.errors|striptags }}</div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="{{ form.raw_quantity_consumed.id_for_label }}" class="form-label">
-                                    Quantity Consumed <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group">
-                                    {{ form.raw_quantity_consumed }}
-                                    <span class="input-group-text" id="unit-display">
-                                        {% if form.instance.pk %}
-                                            {{ form.instance.raw_material.unit }}
-                                        {% else %}
-                                            kg
-                                        {% endif %}
-                                    </span>
-                                </div>
-                                {% if form.raw_quantity_consumed.errors %}
-                                <div class="invalid-feedback d-block">{{ form.raw_quantity_consumed.errors|striptags }}</div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="{{ form.date.id_for_label }}" class="form-label">
-                                    Processing Date <span class="text-danger">*</span>
-                                </label>
-                                {{ form.date }}
-                                {% if form.date.errors %}
-                                <div class="invalid-feedback d-block">{{ form.date.errors|striptags }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <div class="mt-3">
-                            <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
-                            {{ form.notes }}
-                            {% if form.notes.errors %}
-                            <div class="invalid-feedback d-block">{{ form.notes.errors|striptags }}</div>
-                            {% endif %}
-                        </div>
-
-                        <hr class="my-4">
-
-                        <!-- Output Materials Section -->
-                        <div class="output-section">
-                            <div class="section-header mb-3">
-                                <h5><i class="bi bi-cubes me-2"></i>Output Materials</h5>
-                                <span class="badge badge-info">Add one or more outputs</span>
-                            </div>
-
-                            {{ formset.management_form }}
-
-                            <div id="output-container">
-                                {% for output_form in formset %}
-                                <div class="output-row card mb-3">
-                                    <div class="card-body">
-                                        <div class="row g-3 align-items-end">
-                                            <div class="col-md-5">
-                                                <label class="form-label">Material Name <span class="text-danger">*</span></label>
-                                                {{ output_form.final_material_name }}
-                                                {% if output_form.final_material_name.errors %}
-                                                <div class="invalid-feedback d-block">{{ output_form.final_material_name.errors|striptags }}</div>
-                                                {% endif %}
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label">Initial Quantity</label>
-                                                {{ output_form.quantity_produced }}
-                                                {% if output_form.quantity_produced.errors %}
-                                                <div class="invalid-feedback d-block">{{ output_form.quantity_produced.errors|striptags }}</div>
-                                                {% endif %}
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="form-check">
-                                                    {{ output_form.DELETE }}
-                                                    <label class="form-check-label text-danger" for="{{ output_form.DELETE.id_for_label }}">
-                                                        <i class="bi bi-trash"></i> Remove this output
-                                                    </label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {% if output_form.instance.pk %}
-                                        {{ output_form.id }}
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-
-                            <button type="button" id="add-output-btn" class="btn btn-outline-primary">
-                                <i class="bi bi-plus-circle"></i> Add Another Output
-                            </button>
-                        </div>
-
-                        <hr class="my-4">
-
-                        <!-- Form Actions -->
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{% url 'processing_list' %}" class="btn btn-outline-secondary">
-                                <i class="bi bi-x-circle"></i> Cancel
-                            </a>
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-circle"></i>
-                                {% if form.instance.pk %}Update Record{% else %}Save Record{% endif %}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+<div class="container-fluid px-0">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold text-dark">Processing Details</h5>
+            {% if is_edit %}
+            <div class="alert alert-info mt-3 mb-0">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                <strong>Edit Mode:</strong> 
+                Original stock before this processing was <strong>{{ original_stock|floatformat:2 }} {{ form.instance.raw_material.unit }}</strong>. 
+                You had consumed <strong>{{ consumed_quantity|floatformat:2 }} {{ form.instance.raw_material.unit }}</strong>.
             </div>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <form method="post" id="processingForm">
+                {% csrf_token %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Raw Material</label>
+                        {{ form.raw_material }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Quantity to Consume</label>
+                        {{ form.raw_quantity_consumed }}
+                        <div class="form-text" id="stock-info"></div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Processing Date</label>
+                        {{ form.date }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Notes</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+
+                <h5 class="mb-3 fw-bold">Output Items</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Final Material Name</th>
+                                <th>Quantity Produced</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="outputs-tbody">
+                            {{ formset.management_form }}
+                            {% for output_form in formset %}
+                            <tr class="output-row">
+                                <td>
+                                    {{ output_form.final_material_name }}
+                                    {{ output_form.id }}
+                                    {% if output_form.DELETE %}
+                                        {{ output_form.DELETE.as_hidden }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ output_form.quantity_produced }}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-danger btn-sm remove-output">🗑️</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Hidden empty form template for JS cloning -->
+                <table style="display:none;">
+                    <tbody>
+                        <tr id="empty-form-template" class="output-row">
+                            <td>
+                                {{ formset.empty_form.final_material_name }}
+                                {{ formset.empty_form.id }}
+                            </td>
+                            <td>{{ formset.empty_form.quantity_produced }}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-danger btn-sm remove-output">🗑️</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <button type="button" class="btn btn-outline-primary mb-4" id="add-output">+ Add Output Item</button>
+
+                <div class="mt-4 pt-3 border-top">
+                    <button type="submit" class="btn btn-success btn-lg px-4" id="submitBtn">
+                        {% if form.instance.pk %}Update Processing{% else %}Create Processing{% endif %}
+                    </button>
+                    <a href="{% url 'processing_list' %}" class="btn btn-secondary btn-lg px-4">Cancel</a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
-<!-- Page-specific Styles -->
-<style>
-    .processing-form-container {
-        animation: fadeIn 0.4s ease;
-    }
-
-    .output-section {
-        background: var(--gray-lighter);
-        padding: var(--spacing-lg);
-        border-radius: var(--radius-lg);
-    }
-
-    .output-row {
-        border: 1px solid var(--gray-light);
-        box-shadow: var(--shadow-xs);
-    }
-
-    .output-row:hover {
-        border-color: var(--primary-light);
-    }
-
-    .form-check-input:checked {
-        background-color: var(--danger);
-        border-color: var(--danger);
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        .output-section {
-            padding: var(--spacing-md);
-        }
-    }
-</style>
-
-<!-- JavaScript for Dynamic Formset -->
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const container = document.getElementById('output-container');
-        const addBtn = document.getElementById('add-output-btn');
-        const totalForms = document.getElementById('id_outputs-TOTAL_FORMS');
-        const rawMaterialSelect = document.getElementById('{{ form.raw_material.id_for_label }}');
-        const unitDisplay = document.getElementById('unit-display');
+    const stockData = {{ stock_data|safe }};
+    const isEditMode = {{ is_edit|default:'false'|lower }};
 
-        // Update unit display when raw material changes
-        if (rawMaterialSelect) {
-            rawMaterialSelect.addEventListener('change', function() {
-                const selectedOption = this.options[this.selectedIndex];
-                const unit = selectedOption.getAttribute('data-unit') || 'kg';
-                if (unitDisplay) {
-                    unitDisplay.textContent = unit;
+    const materialSelect = document.getElementById('id_raw_material');
+    const quantityInput = document.getElementById('id_raw_quantity_consumed');
+    const submitBtn = document.getElementById('submitBtn');
+    const stockInfo = document.getElementById('stock-info');
+
+    function updateStockInfo() {
+        const materialId = materialSelect.value;
+
+        if (materialId && stockData[materialId]) {
+            const data = stockData[materialId];
+            const available = data.stock;
+            const unit = data.unit;
+            const requested = parseFloat(quantityInput.value) || 0;
+
+            if (isEditMode && data.is_editing) {
+                stockInfo.innerHTML = `<i class="bi bi-info-circle-fill text-info"></i> <strong>Original stock before this processing: ${available.toFixed(2)} ${unit}</strong><br>`;
+
+                if (requested > 0) {
+                    if (requested > available) {
+                        stockInfo.innerHTML += `<i class="bi bi-exclamation-triangle-fill text-danger"></i> Cannot exceed original stock! Maximum allowed: ${available.toFixed(2)} ${unit}`;
+                        stockInfo.style.color = '#dc3545';
+                        quantityInput.classList.add('is-invalid');
+                        submitBtn.disabled = true;
+                    } else {
+                        const remaining = available - requested;
+                        stockInfo.innerHTML += `<i class="bi bi-check-circle-fill text-success"></i> After update, stock will be: ${remaining.toFixed(2)} ${unit}`;
+                        stockInfo.style.color = '#198754';
+                        quantityInput.classList.remove('is-invalid');
+                        submitBtn.disabled = false;
+                    }
+                } else {
+                    stockInfo.style.color = '#0d6efd';
+                    quantityInput.classList.remove('is-invalid');
+                    submitBtn.disabled = false;
                 }
-            });
+            } else {
+                if (requested > 0) {
+                    if (requested > available) {
+                        stockInfo.innerHTML = `<i class="bi bi-exclamation-triangle-fill text-danger"></i> Insufficient stock! Available: ${available.toFixed(2)} ${unit}`;
+                        stockInfo.style.color = '#dc3545';
+                        quantityInput.classList.add('is-invalid');
+                        submitBtn.disabled = true;
+                    } else {
+                        stockInfo.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Stock available! Remaining: ${(available - requested).toFixed(2)} ${unit}`;
+                        stockInfo.style.color = '#198754';
+                        quantityInput.classList.remove('is-invalid');
+                        submitBtn.disabled = false;
+                    }
+                } else {
+                    stockInfo.innerHTML = `<i class="bi bi-info-circle"></i> Available stock: <strong>${available.toFixed(2)} ${unit}</strong>`;
+                    stockInfo.style.color = '#0d6efd';
+                    quantityInput.classList.remove('is-invalid');
+                    submitBtn.disabled = false;
+                }
+            }
+        }
+    }
+
+    if (materialSelect) materialSelect.addEventListener('change', updateStockInfo);
+    if (quantityInput) quantityInput.addEventListener('input', updateStockInfo);
+    updateStockInfo();
+
+    // ==================== OUTPUT FORMSET MANAGEMENT ====================
+
+    const totalFormsInput = document.getElementById('id_outputs-TOTAL_FORMS');
+    const container = document.getElementById('outputs-tbody');
+    const emptyFormTemplate = document.getElementById('empty-form-template');
+    let formIndex = parseInt(totalFormsInput.value);
+
+    // Add output row
+    document.getElementById('add-output').addEventListener('click', function() {
+        if (!emptyFormTemplate) {
+            console.error('Empty form template not found!');
+            return;
         }
 
-        // Add new output row
-        if (addBtn) {
-            addBtn.addEventListener('click', function() {
-                const formCount = parseInt(totalForms.value);
-                const firstRow = container.children[0];
+        // Clone the template
+        const newRow = emptyFormTemplate.cloneNode(true);
+        newRow.removeAttribute('id');
+        newRow.style.display = '';
 
-                if (!firstRow) return;
+        // Replace __prefix__ with actual index
+        const html = newRow.innerHTML.replace(/__prefix__/g, formIndex);
+        newRow.innerHTML = html;
 
-                const newRow = firstRow.cloneNode(true);
+        // Add to container
+        container.appendChild(newRow);
 
-                // Update all name attributes with new index
-                newRow.innerHTML = newRow.innerHTML.replace(/outputs-0-/g, `outputs-${formCount}-`);
+        // Update total forms count
+        totalFormsInput.value = formIndex + 1;
+        formIndex++;
 
-                // Clear all input values
-                newRow.querySelectorAll('input[type="text"], input[type="number"]').forEach(input => {
-                    input.value = '';
-                });
-
-                // Uncheck delete checkbox
-                const deleteCheckbox = newRow.querySelector('input[type="checkbox"]');
-                if (deleteCheckbox) {
-                    deleteCheckbox.checked = false;
-                }
-
-                // Remove any hidden ID field (for existing instances)
-                const hiddenId = newRow.querySelector('input[type="hidden"][name$="-id"]');
-                if (hiddenId) {
-                    hiddenId.remove();
-                }
-
-                // Clear any error messages
-                newRow.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
-
-                container.appendChild(newRow);
-                totalForms.value = formCount + 1;
-            });
-        }
+        // Attach remove handler
+        attachRemoveHandler(newRow);
     });
+
+    // Remove output row
+    function attachRemoveHandler(row) {
+        const btn = row.querySelector('.remove-output');
+        if (btn) {
+            btn.addEventListener('click', function() {
+                // Check if this is an existing form (has ID value)
+                const idInput = row.querySelector('input[name$="-id"]');
+                if (idInput && idInput.value) {
+                    // Existing form - mark for deletion instead of removing
+                    let deleteInput = row.querySelector('input[name$="-DELETE"]');
+                    if (!deleteInput) {
+                        deleteInput = document.createElement('input');
+                        deleteInput.type = 'hidden';
+                        deleteInput.name = idInput.name.replace('-id', '-DELETE');
+                        deleteInput.value = 'on';
+                        row.appendChild(deleteInput);
+                    }
+                    row.style.display = 'none';
+                } else {
+                    // New form - just remove
+                    row.remove();
+                }
+            });
+        }
+    }
+
+    // Attach handlers to existing rows
+    document.querySelectorAll('.output-row').forEach(attachRemoveHandler);
 </script>
+
+<style>
+    .card { border-radius: 12px; }
+    .form-control, .form-select { border-radius: 8px; padding: 0.6rem 0.75rem; }
+    .form-control.is-invalid { border-color: #dc3545; }
+    .btn { border-radius: 8px; }
+    .alert-info { background-color: #e7f3ff; border-color: #b8daff; color: #004085; }
+    .output-row[style*="display: none"] { display: none !important; }
+</style>
 {% endblock %}

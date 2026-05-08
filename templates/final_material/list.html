@@ -5,6 +5,21 @@
 {% block page_icon %}<i class="bi bi-cubes"></i>{% endblock %}
 {% block page_title %}Final Materials{% endblock %}
 
+<!-- ========== ADD THIS NEW BLOCK HERE ========== -->
+{% block page_actions %}
+<div class="action-group">
+    <a href="{% url 'final_material_transactions' %}" class="btn btn-info">
+        <i class="bi bi-journal-bookmark-fill"></i> Transaction History
+    </a>
+    {% if user.is_superuser %}
+    <a href="{% url 'final_material_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Add Material
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+<!-- ========== END OF ADDED BLOCK ========== -->
+
 {% block content %}
 <div class="final-materials-container">
 

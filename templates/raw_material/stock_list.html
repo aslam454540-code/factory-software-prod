@@ -1,6 +1,12 @@
 {% extends 'base.html' %}
 {% load static %}
 
+
+<!-- Force no cache for this page -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
 {% block title %}Stock List - Asjad Brothers{% endblock %}
 {% block page_icon %}<i class="bi bi-box-seam"></i>{% endblock %}
 {% block page_title %}Raw Material Stock{% endblock %}

@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Purchase Orders - Asjad Brothers{% endblock %}
+{% block title %}Purchase Orders | Asjad Brothers Metal Factory{% endblock %}
+
 {% block page_icon %}<i class="bi bi-cart"></i>{% endblock %}
 {% block page_title %}Purchase Orders{% endblock %}
 
@@ -12,166 +13,170 @@
 {% endblock %}
 
 {% block content %}
-<div class="purchase-order-container">
+<div class="purchase-order-wrapper">
+    <div class="container-fluid px-0">
 
-    <!-- Filter Bar -->
-    <div class="card filter-card mb-4">
-        <div class="card-body">
+        <!-- Date Filter Bar -->
+        <div class="filter-bar-corporate mb-4">
             <form method="get" class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">Start Date</label>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Start Date</label>
                     <input type="date" name="start_date" class="form-control" value="{{ start_date|default:'' }}">
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">End Date</label>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">End Date</label>
                     <input type="date" name="end_date" class="form-control" value="{{ end_date|default:'' }}">
                 </div>
-                <div class="col-md-4">
-                    <div class="action-group">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-filter"></i> Apply Filter
-                        </button>
-                        <a href="{% url 'purchase_order_list' %}" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> Clear
-                        </a>
-                    </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-funnel"></i> Apply Filter
+                    </button>
+                    <a href="{% url 'purchase_order_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </a>
                 </div>
             </form>
         </div>
-    </div>
 
-    <!-- Purchase Orders Table -->
-    {% if orders %}
-    <div class="card">
-        <div class="card-header">
-            <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>All Purchase Orders</h5>
-            <span class="badge badge-primary">{{ orders|length }} orders</span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Order #</th>
-                            <th>Date</th>
-                            <th>Payment Method</th>
-                            <th>Subtotal</th>
-                            <th>VAT (18%)</th>
-                            <th>Grand Total</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for order in orders %}
-                        <tr>
-                            <td data-label="Order #">
-                                <strong>PO-{{ order.id }}</strong>
-                            </td>
-                            <td data-label="Date">{{ order.order_date|date:"M d, Y" }}</td>
-                            <td data-label="Payment Method">
-                                <span class="badge
-                                    {% if order.payment_method == 'cash' %}badge-success
-                                    {% elif order.payment_method == 'online' %}badge-info
-                                    {% elif order.payment_method == 'card' %}badge-warning
-                                    {% else %}badge-secondary{% endif %}">
-                                    {{ order.get_payment_method_display }}
+        <!-- Purchase Orders Table -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-list-ul me-2"></i>All Purchase Orders
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="fw-semibold text-uppercase small">Order #</th>
+                                <th class="fw-semibold text-uppercase small">Date</th>
+                                <th class="fw-semibold text-uppercase small">Payment Method</th>
+                                <th class="fw-semibold text-uppercase small text-end">Subtotal</th>
+                                <th class="fw-semibold text-uppercase small text-end">GST (18%)</th>
+                                <th class="fw-semibold text-uppercase small text-end">Grand Total</th>
+                                <th class="fw-semibold text-uppercase small text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in purchase_orders %}
+                            <tr id="order-{{ order.id }}">
+                                <td class="fw-bold">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">
+                                        {{ order.order_number }}
+                                    </span>
                                 </span>
-                            </td>
-                            <td data-label="Subtotal">₹{{ order.subtotal|floatformat:2 }}</td>
-                            <td data-label="VAT">₹{{ order.vat|floatformat:2 }}</td>
-                            <td data-label="Grand Total">
-                                <span class="fw-bold">₹{{ order.grand_total|floatformat:2 }}</span>
-                            </td>
-                            <td data-label="Actions">
-                                <div class="action-group">
-                                    <a href="{% url 'purchase_order_pdf' order.pk %}" class="btn btn-sm btn-outline-danger" title="Download PDF" target="_blank">
-                                        <i class="bi bi-file-pdf"></i>
-                                    </a>
-                                    <a href="{% url 'purchase_order_excel' order.pk %}" class="btn btn-sm btn-outline-success" title="Download Excel">
-                                        <i class="bi bi-file-excel"></i>
-                                    </a>
-                                    <a href="{% url 'purchase_order_edit' order.pk %}" class="btn btn-sm btn-warning" title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <a href="{% url 'purchase_order_delete' order.pk %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this purchase order?');">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="card-footer">
-            <div class="d-flex justify-content-between align-items-center">
-                <small class="text-muted">
-                    <i class="bi bi-info-circle"></i> Showing {{ orders|length }} purchase orders
-                    {% if start_date or end_date %}
-                    <span class="ms-2">(Filtered)</span>
-                    {% endif %}
-                </small>
-                <a href="{% url 'create_purchase_order' %}" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-plus-circle"></i> New Order
-                </a>
+                                </td>
+                                <td>{{ order.order_date|date:"d M Y" }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark">
+                                        {% if order.payment_method == 'cash' %}
+                                            <i class="bi bi-cash-stack text-success"></i> Cash
+                                        {% elif order.payment_method == 'online' %}
+                                            <i class="bi bi-globe text-info"></i> Online
+                                        {% else %}
+                                            <i class="bi bi-credit-card text-warning"></i> Card
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-end">₹{{ order.subtotal|floatformat:2 }}</td>
+                                <td class="text-end">₹{{ order.gst|floatformat:2 }}</td>
+                                <td class="text-end fw-bold text-success">₹{{ order.grand_total|floatformat:2 }}</td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'purchase_order_pdf' order.id %}"
+                                           class="btn btn-outline-danger"
+                                           title="Download PDF"
+                                           target="_blank">
+                                            <i class="bi bi-file-pdf"></i>
+                                        </a>
+                                        <a href="{% url 'purchase_order_excel' order.id %}"
+                                           class="btn btn-outline-success"
+                                           title="Download Excel">
+                                            <i class="bi bi-file-excel"></i>
+                                        </a>
+                                        <a href="{% url 'purchase_order_edit' order.id %}"
+                                           class="btn btn-outline-primary"
+                                           title="Edit Order">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <!-- DELETE BUTTON - Using direct link approach -->
+                                        <a href="{% url 'purchase_order_delete' order.id %}"
+                                           class="btn btn-outline-danger"
+                                           title="Delete Order"
+                                           onclick="return confirm('Are you sure you want to delete {{ order.order_number }}? This action cannot be undone!');">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <div class="empty-state">
+                                        <i class="bi bi-inbox display-1 text-muted"></i>
+                                        <p class="mt-3 text-muted">No purchase orders found</p>
+                                        <a href="{% url 'create_purchase_order' %}" class="btn btn-primary">
+                                            <i class="bi bi-plus-circle"></i> Create First Order
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-    {% else %}
-    <!-- Empty State -->
-    <div class="empty-state-card">
-        <div class="empty-state-icon">
-            <i class="bi bi-cart-x"></i>
-        </div>
-        <h3>No Purchase Orders Found</h3>
-        <p>{% if start_date or end_date %}No orders match your filter criteria.{% else %}Start by creating your first purchase order.{% endif %}</p>
-        <a href="{% url 'create_purchase_order' %}" class="btn btn-primary btn-lg">
-            <i class="bi bi-plus-circle"></i> Create First Purchase Order
-        </a>
-    </div>
-    {% endif %}
 </div>
 
-<!-- Page-specific Styles -->
 <style>
-    .purchase-order-container {
-        animation: fadeIn 0.4s ease;
+    .purchase-order-wrapper {
+        max-width: 100%;
     }
 
-    .filter-card {
-        border: 1px solid var(--gray-light);
+    .filter-bar-corporate {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid #e9ecef;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
-    .empty-state-card {
-        text-align: center;
-        padding: var(--spacing-3xl) var(--spacing-xl);
-        background: var(--white);
-        border-radius: var(--radius-xl);
-        box-shadow: var(--shadow-md);
+    .filter-bar-corporate .form-control,
+    .filter-bar-corporate .form-select {
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        padding: 0.5rem 0.75rem;
     }
 
-    .empty-state-icon {
-        width: 100px;
-        height: 100px;
-        margin: 0 auto var(--spacing-xl);
-        background: var(--primary-light);
-        color: var(--primary);
-        border-radius: var(--radius-full);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 3rem;
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
     }
 
-    .empty-state-card h3 {
-        margin-bottom: var(--spacing-sm);
-        color: var(--dark);
+    .table {
+        font-size: 0.875rem;
     }
 
-    .empty-state-card p {
-        color: var(--gray);
-        margin-bottom: var(--spacing-xl);
+    .table thead th {
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        padding: 1rem 0.75rem;
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table tbody td {
+        padding: 1rem 0.75rem;
+        vertical-align: middle;
+    }
+
+    .btn-group-sm > .btn {
+        padding: 0.375rem 0.5rem;
+        font-size: 0.875rem;
     }
 </style>
 {% endblock %}

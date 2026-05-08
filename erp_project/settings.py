@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'erp_app.middleware.SessionTimeoutMiddleware',
 ]
 
 ROOT_URLCONF = 'erp_project.urls'
@@ -114,9 +115,12 @@ USE_I18N = True
 
 USE_TZ = True
 
-# Session timeout after 10 minutes of inactivity (1800 seconds)
-SESSION_COOKIE_AGE = 600          # 10 minutes
-SESSION_SAVE_EVERY_REQUEST = True  # Reset timer on every request
+
+
+# Session Settings
+SESSION_COOKIE_AGE = 60  # 10 minutes (1800 seconds)
+SESSION_SAVE_EVERY_REQUEST = True  # Reset session expiry on every request
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # Session expires when browser closes
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
@@ -127,6 +131,7 @@ MEDIA_URL = '/media/'
 STATIC_URL = '/static/'   # add the leading slash
 MEDIA_ROOT = BASE_DIR / 'media'
 
+LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/login/'
 

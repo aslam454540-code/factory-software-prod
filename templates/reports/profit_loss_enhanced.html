@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Profit & Loss Dashboard - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-graph-up"></i>{% endblock %}
+{% block page_title %}Profit & Loss Dashboard{% endblock %}
+
+{% block page_actions %}
+<div class="action-group">
+    <a href="?{{ request.GET.urlencode }}&export=pdf" class="btn btn-outline-danger" target="_blank">
+        <i class="bi bi-file-pdf"></i> PDF
+    </a>
+    <a href="?{{ request.GET.urlencode }}&export=excel" class="btn btn-outline-success">
+        <i class="bi bi-file-excel"></i> Excel
+    </a>
+    {% if can_distribute %}
+    <a href="{% url 'distribute_profit' %}" class="btn btn-warning">
+        <i class="bi bi-share"></i> Distribute
+    </a>
+    {% endif %}
+    <a href="{% url 'profit_loss_history' %}" class="btn btn-outline-info">
+        <i class="bi bi-archive"></i> History
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .profit-loss-container { animation: fadeIn 0.4s ease; }
+    .filter-card { background: white; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem; border: 1px solid #eef2f6; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: white; border-radius: 16px; padding: 1.25rem; border: 1px solid #eef2f6; transition: all 0.3s ease; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1rem; }
+    .stat-icon.success { background: #e8f5e9; color: #2e7d32; }
+    .stat-icon.warning { background: #fff3e0; color: #f57c00; }
+    .stat-icon.info { background: #e3f2fd; color: #1976d2; }
+    .stat-icon.danger { background: #ffebee; color: #c62828; }
+    .stat-icon.purple { background: #f3e5f5; color: #7b1fa2; }
+    .stat-content p { margin: 0; font-size: 0.75rem; color: #6c757d; text-transform: uppercase; }
+    .stat-content h3 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .result-card { border-radius: 20px; padding: 2rem; text-align: center; color: white; margin-top: 1.5rem; }
+    .result-card.profit { background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%); }
+    .result-card.loss { background: linear-gradient(135deg, #c62828 0%, #b71c1c 100%); }
+    .result-amount { font-size: 2.5rem; font-weight: 800; margin: 0.5rem 0; }
+    .result-meta { font-size: 0.8rem; opacity: 0.8; }
+
+    /* Material Grid */
+    .material-grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+    .material-card { background: white; border-radius: 16px; padding: 1.25rem; cursor: pointer; transition: all 0.3s ease; border: 1px solid #eef2f6; position: relative; overflow: hidden; }
+    .material-card:hover { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(0,0,0,0.1); border-color: #C6A43F; }
+    .material-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #1a237e, #C6A43F); }
+    .material-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .material-name { font-size: 1.1rem; font-weight: 700; color: #1a237e; }
+    .material-profit { font-size: 1.3rem; font-weight: 700; }
+    .profit-positive { color: #2e7d32; }
+    .profit-negative { color: #c62828; }
+    .material-details { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #eef2f6; font-size: 0.8rem; color: #6c757d; }
+
+    /* Summary Table */
+    .summary-view { background: white; border-radius: 16px; overflow: hidden; border: 1px solid #eef2f6; margin-bottom: 2rem; }
+    .summary-table { width: 100%; border-collapse: collapse; }
+    .summary-table th { background: #1a237e; color: white; padding: 1rem; font-size: 0.8rem; font-weight: 600; text-align: left; }
+    .summary-table td { padding: 1rem; border-bottom: 1px solid #eef2f6; }
+    .summary-table tr:hover { background: #F8F9FA; }
+
+    /* Modal */
+    .modal-custom { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-custom.show { display: flex; }
+    .modal-content-custom { background: white; border-radius: 20px; width: 90%; max-width: 800px; max-height: 80vh; overflow: auto; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-header-custom { background: #1a237e; color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; }
+    .modal-body-custom { padding: 1.5rem; }
+
+    @media (max-width: 768px) {
+        .stats-grid { grid-template-columns: 1fr; }
+        .material-grid-view { grid-template-columns: 1fr; }
+        .result-amount { font-size: 1.75rem; }
+    }
+</style>
+
+<div class="profit-loss-container">
+
+    <!-- Filter Bar -->
+    <div class="filter-card">
+        <form method="get" class="row g-3 align-items-end" id="filterForm">
+            <div class="col-md-5">
+                <label class="form-label small text-muted">START DATE</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date|default:'' }}" required>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small text-muted">END DATE</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date|default:'' }}" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Generate
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Period Info -->
+    <div class="alert alert-info fade-in mb-4" style="background: #EBF5FB; border: none; border-radius: 12px;">
+        <i class="bi bi-calendar-range me-2"></i>
+        <strong>Report Period:</strong> {{ start_date }} to {{ end_date }}
+        {% if is_closed %}
+        <span class="badge bg-success ms-2"><i class="bi bi-check-circle"></i> Distributed</span>
+        {% endif %}
+    </div>
+
+    <!-- Stats Grid (5 cards including Wallet) -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon success"><i class="bi bi-cart-check"></i></div>
+            <div class="stat-content">
+                <p>Total Sales Revenue</p>
+                <h3 class="text-success">₹{{ total_sales|floatformat:2 }}</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="bi bi-gear-wide-connected"></i></div>
+            <div class="stat-content">
+                <p>Processing Cost</p>
+                <h3 class="text-warning">₹{{ total_processing|floatformat:2 }}</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon info"><i class="bi bi-people"></i></div>
+            <div class="stat-content">
+                <p>Salaries</p>
+                <h3 class="text-info">₹{{ total_salaries|floatformat:2 }}</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon danger"><i class="bi bi-receipt"></i></div>
+            <div class="stat-content">
+                <p>Extra Expenses</p>
+                <h3 class="text-danger">₹{{ total_expenses|floatformat:2 }}</h3>
+            </div>
+        </div>
+        <!-- ✅ WALLET CARD ADDED INSIDE GRID -->
+        <div class="stat-card">
+            <div class="stat-icon purple"><i class="bi bi-wallet2"></i></div>
+            <div class="stat-content">
+                <p>Wallet Balance</p>
+                <h3 style="color: #7b1fa2;">₹{{ wallet_balance|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toggle View Buttons -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary active" id="tableViewBtn" onclick="showTableView()">
+                <i class="bi bi-table"></i> Table View
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="materialViewBtn" onclick="showMaterialView()">
+                <i class="bi bi-grid-3x3-gap"></i> Material View
+            </button>
+        </div>
+    </div>
+
+    <!-- Table View -->
+    <div id="tableView" class="summary-view">
+        <table class="summary-table">
+            <thead>
+                <tr><th>Item</th><th class="text-end">Amount (₹)</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Total Sales Revenue</td><td class="text-end text-success">₹{{ total_sales|floatformat:2 }}</td></tr>
+                <tr><td>Total Processing Cost</td><td class="text-end text-warning">₹{{ total_processing|floatformat:2 }}</td></tr>
+                <!-- ✅ FIXED: Added proper <tr> tag -->
+                <tr><td>Material Profit</td><td class="text-end text-info">₹{{ material_profit|floatformat:2 }}</td></tr>
+                <tr><td>Purchases</td><td class="text-end">₹{{ total_purchases|floatformat:2 }}</td></tr>
+                <tr><td>Salaries</td><td class="text-end">₹{{ total_salaries|floatformat:2 }}</td></tr>
+                <tr><td>Extra Expenses</td><td class="text-end">₹{{ total_expenses|floatformat:2 }}</td></tr>
+                <tr style="background: #f8f9fa;">
+                    <td><strong>Total Expenses</strong></td>
+                    <td class="text-end"><strong>₹{{ total_purchases|add:total_salaries|add:total_expenses|floatformat:2 }}</strong></td>
+                </tr>
+                <tr style="background: #0B2B4D; color: white;">
+                    <td><strong>NET PROFIT / LOSS</strong></td>
+                    <td class="text-end"><strong>₹{{ total_profit_loss|floatformat:2 }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Material Grid View -->
+    <div id="materialView" style="display: none;">
+        <div class="material-grid-view" id="materialGrid">
+            <div class="text-center text-muted py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading material data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="result-card {% if total_profit_loss >= 0 %}profit{% else %}loss{% endif %}">
+        <div class="result-label">NET {% if total_profit_loss >= 0 %}PROFIT{% else %}LOSS{% endif %}</div>
+        <div class="result-amount">₹{{ total_profit_loss|floatformat:2 }}</div>
+        <div class="result-meta">
+            Sales: ₹{{ total_sales|floatformat:2 }} | Processing: ₹{{ total_processing|floatformat:2 }} | Salaries: ₹{{ total_salaries|floatformat:2 }} | Expenses: ₹{{ total_expenses|floatformat:2 }}
+        </div>
+    </div>
+</div>
+
+<!-- Material Detail Modal -->
+<div id="materialModal" class="modal-custom">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h5 class="mb-0" id="modalTitle">Material Details</h5>
+            <button type="button" class="btn-close btn-close-white" onclick="closeModal()"></button>
+        </div>
+        <div class="modal-body-custom" id="modalBody">Loading...</div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadMaterialData();
+    });
+
+    function loadMaterialData() {
+        const startDate = document.querySelector('input[name="start_date"]').value;
+        const endDate = document.querySelector('input[name="end_date"]').value;
+        if (!startDate || !endDate) return;
+
+        fetch(`/api/material-profit/?start_date=${startDate}&end_date=${endDate}`)
+            .then(response => response.json())
+            .then(data => { renderMaterialGrid(data); })
+            .catch(error => {
+                document.getElementById('materialGrid').innerHTML = `
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-exclamation-circle" style="font-size: 2rem;"></i>
+                        <p class="mt-2">Unable to load material data</p>
+                    </div>`;
+            });
+    }
+
+    function renderMaterialGrid(materials) {
+        const grid = document.getElementById('materialGrid');
+        if (!materials || materials.length === 0) {
+            grid.innerHTML = `<div class="text-center text-muted py-5">No material sales found in this period</div>`;
+            return;
+        }
+
+        grid.innerHTML = materials.map(m => `
+            <div class="material-card" onclick="showMaterialDetail(${m.id})">
+                <div class="material-header">
+                    <span class="material-name">${m.name}</span>
+                    <span class="material-profit ${m.profit >= 0 ? 'profit-positive' : 'profit-negative'}">
+                        ${m.profit >= 0 ? '₹' : '-₹'}${Math.abs(m.profit).toFixed(2)}
+                    </span>
+                </div>
+                <div class="material-details">
+                    <span>Sales: ₹${m.sales_revenue.toFixed(2)}</span>
+                    <span>Qty: ${m.sales_quantity.toFixed(2)} ${m.unit}</span>
+                    <span class="${m.profit_margin >= 0 ? 'text-success' : 'text-danger'}">${m.profit_margin.toFixed(1)}%</span>
+                </div>
+                <div class="material-details">
+                    <span>Processing: ₹${m.processing_cost.toFixed(2)}</span>
+                    <span>Profit/unit: ₹${m.sales_quantity > 0 ? (m.profit / m.sales_quantity).toFixed(2) : '0.00'}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function showMaterialDetail(materialId) {
+        const startDate = document.querySelector('input[name="start_date"]').value;
+        const endDate = document.querySelector('input[name="end_date"]').value;
+        const modal = document.getElementById('materialModal');
+        const modalBody = document.getElementById('modalBody');
+
+        modal.classList.add('show');
+        modalBody.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><p class="mt-2">Loading...</p></div>';
+
+        fetch(`/api/material-detail/${materialId}/?start_date=${startDate}&end_date=${endDate}`)
+            .then(response => response.json())
+            .then(data => {
+                modalBody.innerHTML = `
+                    <h6 class="mb-3">${data.material_name} - Profit Analysis</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded text-center">
+                                <small class="text-muted">Sales Revenue</small>
+                                <h5 class="text-success mb-0">₹${data.sales_revenue.toFixed(2)}</h5>
+                                <small>${data.sales_quantity.toFixed(2)} ${data.unit} sold</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded text-center">
+                                <small class="text-muted">Processing Cost</small>
+                                <h5 class="text-warning mb-0">₹${data.processing_cost.toFixed(2)}</h5>
+                                <small>${data.processing_count} batches</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert ${data.profit >= 0 ? 'alert-success' : 'alert-danger'} text-center mb-4">
+                        <strong>${data.profit >= 0 ? 'Profit' : 'Loss'}: ₹${Math.abs(data.profit).toFixed(2)}</strong><br>
+                        <small>Margin: ${data.profit_margin.toFixed(1)}%</small>
+                    </div>
+                    <h6 class="mb-2">Sales Transactions (${data.sales_count})</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Qty</th><th>Price</th><th>Total</th><th>Customer</th></tr>
+                            </thead>
+                            <tbody>
+                                ${data.sales_list.map(s => `
+                                    <tr>
+                                        <td>${s.date}</td>
+                                        <td>${s.quantity} ${data.unit}</td>
+                                        <td>₹${s.unit_price.toFixed(2)}</td>
+                                        <td class="text-success">₹${s.total.toFixed(2)}</td>
+                                        <td>${s.customer}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    <h6 class="mb-2">Processing Records (${data.processing_count})</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Raw Material</th><th>Qty</th><th>Batch Cost</th><th>Allocated</th></tr>
+                            </thead>
+                            <tbody>
+                                ${data.processing_list.map(p => `
+                                    <tr>
+                                        <td>${p.date}</td>
+                                        <td>${p.raw_material}</td>
+                                        <td>${p.quantity_produced} ${data.unit}</td>
+                                        <td>₹${p.batch_cost.toFixed(2)}</td>
+                                        <td class="text-warning">₹${p.allocated_cost.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                modalBody.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            });
+    }
+
+    function showTableView() {
+        document.getElementById('tableView').style.display = 'block';
+        document.getElementById('materialView').style.display = 'none';
+        document.getElementById('tableViewBtn').classList.add('active');
+        document.getElementById('materialViewBtn').classList.remove('active');
+    }
+
+    function showMaterialView() {
+        document.getElementById('tableView').style.display = 'none';
+        document.getElementById('materialView').style.display = 'block';
+        document.getElementById('materialViewBtn').classList.add('active');
+        document.getElementById('tableViewBtn').classList.remove('active');
+        loadMaterialData();
+    }
+
+    function closeModal() {
+        document.getElementById('materialModal').classList.remove('show');
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+    document.getElementById('materialModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+</script>
+{% endblock %}

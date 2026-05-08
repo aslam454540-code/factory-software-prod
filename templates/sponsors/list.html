@@ -26,7 +26,7 @@
                         <span class="stat-label">Total Sponsors</span>
                         <h3 class="stat-number">{{ sponsors|length }}</h3>
                         <span class="stat-trend text-success">
-                            <i class="bi bi-arrow-up"></i> Active
+                            <i class="bi bi-arrow-up"></i> {{ active_percentage|floatformat:0 }}% Active
                         </span>
                     </div>
                 </div>
@@ -34,20 +34,6 @@
             <div class="col-12 col-sm-6 col-xl-3">
                 <div class="stat-card-corporate">
                     <div class="stat-icon bg-success">
-                        <i class="bi bi-graph-up"></i>
-                    </div>
-                    <div class="stat-info">
-                        <span class="stat-label">Total Profit/Loss</span>
-                        <h3 class="stat-number {% if total_net_pl >= 0 %}text-success{% else %}text-danger{% endif %}">
-                            ₹{{ total_net_pl|floatformat:2 }}
-                        </h3>
-                        <span class="stat-trend">Net Position</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="stat-card-corporate">
-                    <div class="stat-icon bg-info">
                         <i class="bi bi-cash-stack"></i>
                     </div>
                     <div class="stat-info">
@@ -59,13 +45,27 @@
             </div>
             <div class="col-12 col-sm-6 col-xl-3">
                 <div class="stat-card-corporate">
-                    <div class="stat-icon bg-warning">
-                        <i class="bi bi-activity"></i>
+                    <div class="stat-icon bg-info">
+                        <i class="bi bi-graph-up"></i>
                     </div>
                     <div class="stat-info">
-                        <span class="stat-label">Active Rate</span>
-                        <h3 class="stat-number">{{ active_percentage }}%</h3>
-                        <span class="stat-trend text-success">Active Sponsors</span>
+                        <span class="stat-label">Total Profit/Loss</span>
+                        <h3 class="stat-number {% if total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            ₹{{ total_profit_loss|floatformat:2 }}
+                        </h3>
+                        <span class="stat-trend">Cumulative P&L</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card-corporate">
+                    <div class="stat-icon bg-warning">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Net Value</span>
+                        <h3 class="stat-number">₹{{ total_investment|add:total_profit_loss|floatformat:2 }}</h3>
+                        <span class="stat-trend">Inv + P&L</span>
                     </div>
                 </div>
             </div>
@@ -150,15 +150,19 @@
                                     <span>{{ sponsor.email|truncatechars:25 }}</span>
                                 </div>
                                 {% endif %}
-                                {% if sponsor.address %}
-                                <div class="info-row">
-                                    <i class="bi bi-geo-alt-fill"></i>
-                                    <span>{{ sponsor.address|truncatechars:30 }}</span>
-                                </div>
-                                {% endif %}
                             </div>
 
                             <div class="financial-stats">
+                                <div class="stat-item">
+                                    <span class="stat-title">Investment</span>
+                                    <strong class="text-primary">₹{{ sponsor.calculate_total_investment|floatformat:2 }}</strong>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-title">P&L</span>
+                                    <strong class="{% if sponsor.calculate_total_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        ₹{{ sponsor.calculate_total_profit_loss|floatformat:2 }}
+                                    </strong>
+                                </div>
                                 <div class="stat-item">
                                     <span class="stat-title">Profit %</span>
                                     <strong class="text-success">{{ sponsor.profit_percentage }}%</strong>
@@ -167,19 +171,10 @@
                                     <span class="stat-title">Loss %</span>
                                     <strong class="text-danger">{{ sponsor.loss_percentage }}%</strong>
                                 </div>
-                                <div class="stat-item">
-                                    <span class="stat-title">Net P/L</span>
-                                    <strong class="{% if sponsor.net_profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                        ₹{{ sponsor.net_profit_loss|floatformat:2 }}
-                                    </strong>
-                                </div>
-                                <div class="stat-item">
-                                    <span class="stat-title">Investment</span>
-                                    <strong class="text-primary">₹{{ sponsor.total_invested|floatformat:2 }}</strong>
-                                </div>
                             </div>
                         </div>
 
+                        <!-- Action Buttons -->
                         <div class="card-footer-corporate">
                             <a href="{% url 'sponsor_detail' sponsor.pk %}" class="btn-action btn-view" title="View Details">
                                 <i class="bi bi-eye"></i> View
@@ -187,14 +182,17 @@
                             <a href="{% url 'sponsor_edit' sponsor.pk %}" class="btn-action btn-edit" title="Edit">
                                 <i class="bi bi-pencil"></i> Edit
                             </a>
-                            <a href="{% url 'transaction_create' sponsor.pk %}" class="btn-action btn-transaction" title="Transactions">
-                                <i class="bi bi-clock-history"></i> History
+                            <a href="{% url 'transaction_create' sponsor.pk %}" class="btn-action btn-transaction" title="Add Transaction">
+                                <i class="bi bi-plus-circle"></i> Add
                             </a>
-                            {% if user.is_superuser %}
-                            <button class="btn-action btn-delete" onclick="confirmDelete({{ sponsor.pk }}, '{{ sponsor.name|escapejs }}')" title="Delete">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                            {% endif %}
+                            <!-- DELETE BUTTON - Uses POST form for security -->
+                            <form method="post" action="{% url 'sponsor_delete' sponsor.pk %}" style="display: inline;"
+                                  onsubmit="return confirm('Are you sure you want to delete {{ sponsor.name|escapejs }}? All transaction history will be lost. This action cannot be undone.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-action btn-delete" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -214,32 +212,6 @@
             </a>
         </div>
         {% endif %}
-    </div>
-</div>
-
-<!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Confirm Delete</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="text-center py-3">
-                    <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3 d-block"></i>
-                    <p>Are you sure you want to delete <strong id="deleteSponsorName"></strong>?</p>
-                    <p class="text-muted small">This action cannot be undone. All associated transactions will also be deleted.</p>
-                </div>
-            </div>
-            <div class="modal-footer border-0 justify-content-center gap-3">
-                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
-                <form method="POST" id="deleteForm" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger px-4">Delete Sponsor</button>
-                </form>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -308,18 +280,6 @@
         document.getElementById('statusFilter').value = 'all';
         document.getElementById('sortBy').value = 'name';
         filterSponsors();
-    }
-
-    // Delete confirmation - FIXED URL
-    function confirmDelete(sponsorId, sponsorName) {
-        document.getElementById('deleteSponsorName').textContent = sponsorName;
-        // Fix: Use 'sponsors' with 's' to match URL pattern
-        const deleteUrl = "{% url 'sponsor_delete' 0 %}".replace('0', sponsorId);
-        document.getElementById('deleteForm').action = deleteUrl;
-
-        // Show modal
-        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
-        modal.show();
     }
 
     // Event listeners
@@ -665,25 +625,6 @@
     .empty-state-corporate p {
         color: #64748b;
         margin-bottom: 24px;
-    }
-
-    /* Modal Styles */
-    .modal-content {
-        border-radius: 20px;
-        border: none;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-    }
-
-    .modal-header {
-        padding: 24px 24px 0 24px;
-    }
-
-    .modal-body {
-        padding: 20px 24px;
-    }
-
-    .modal-footer {
-        padding: 0 24px 24px 24px;
     }
 
     /* Responsive */

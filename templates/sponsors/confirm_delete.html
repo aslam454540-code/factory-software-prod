@@ -1,18 +1,33 @@
 {% extends 'base.html' %}
 
+{% block title %}Delete Sponsor - {{ object.name }}{% endblock %}
+
 {% block content %}
 <div class="container-fluid mt-4">
     <div class="row justify-content-center">
         <div class="col-md-6">
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">Confirm Delete</h2>
-                    <p>Are you sure you want to delete <strong>{{ object.name }}</strong>?</p>
-                    <form method="post">
+            <div class="card shadow-sm border-0 rounded-4 delete-confirmation-card">
+                <div class="card-body p-5 text-center">
+                    <div class="delete-icon mb-4">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <h2 class="mb-3" style="color: #dc2626;">Confirm Delete</h2>
+                    <p class="text-muted mb-4">
+                        Are you sure you want to delete <strong>{{ object.name }}</strong>?
+                    </p>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle me-2"></i>
+                        This will permanently delete the sponsor and all associated transaction history. This action cannot be undone.
+                    </div>
+                    <form method="post" class="mt-4">
                         {% csrf_token %}
-                        <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-danger">Yes, delete</button>
-                            <a href="{% url 'sponsor_list' %}" class="btn btn-secondary">Cancel</a>
+                        <div class="d-grid gap-3">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-trash me-2"></i> Yes, Delete Sponsor
+                            </button>
+                            <a href="{% url 'sponsor_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x-circle me-2"></i> Cancel
+                            </a>
                         </div>
                     </form>
                 </div>
@@ -20,4 +35,23 @@
         </div>
     </div>
 </div>
+
+<style>
+    .delete-confirmation-card {
+        border-top: 4px solid #dc2626;
+    }
+
+    .delete-icon {
+        width: 80px;
+        height: 80px;
+        background: #fee2e2;
+        color: #dc2626;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        margin: 0 auto;
+    }
+</style>
 {% endblock %}

@@ -1,37 +1,90 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Sale - ERP System{% endblock %}
+{% block title %}{% if is_edit %}Edit Sale{% else %}New Sale{% endif %} - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-cart-plus"></i>{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Sale{% else %}New Sale{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'sale_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to Sales
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-4">
+<style>
+    .stock-info-card {
+        background: #e8f5e9;
+        border-left: 4px solid #2e7d32;
+        padding: 12px 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    .stock-warning {
+        background: #fff3e0;
+        border-left-color: #f57c00;
+    }
+    .stock-danger {
+        background: #ffebee;
+        border-left-color: #c62828;
+    }
+    .current-stock {
+        font-size: 18px;
+        font-weight: bold;
+        color: #2e7d32;
+    }
+</style>
+
+<div class="container mt-3">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-md-8 col-lg-7">
             <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">
+                <div class="card-body p-4 p-md-5">
+                    <h2 class="text-center mb-4" style="color: #1a237e;">
                         <i class="bi bi-cart-plus"></i>
-                        {% if form.instance.pk %}Edit{% else %}Add{% endif %} Sale
+                        {% if is_edit %}Edit Sale{% else %}New Sale{% endif %}
                     </h2>
-                    <form method="post">
+
+                    <!-- Stock Info Card -->
+                    <div class="stock-info-card" id="stockInfoCard">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-box-seam-fill me-3" style="font-size: 1.5rem; color: #2e7d32;"></i>
+                            <div>
+                                <div id="stockMessage">Select a material to see available stock</div>
+                                <div id="stockDetails" class="small text-muted"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" id="saleForm">
                         {% csrf_token %}
+
                         {% for field in form %}
                             <div class="mb-3">
-                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">
+                                    {{ field.label }}
+                                    {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                                </label>
                                 {{ field }}
                                 {% if field.help_text %}
-                                    <div class="form-text text-muted">{{ field.help_text }}</div>
+                                    <div class="form-text text-muted small">{{ field.help_text }}</div>
                                 {% endif %}
                                 {% if field.errors %}
-                                    <div class="text-danger small">
+                                    <div class="text-danger small mt-1">
                                         {{ field.errors|striptags }}
                                     </div>
                                 {% endif %}
                             </div>
                         {% endfor %}
+
                         <div class="d-grid gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg">Save</button>
-                            <a href="{% url 'sale_list' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <i class="bi bi-check-circle"></i>
+                                {% if is_edit %}Update Sale{% else %}Create Sale{% endif %}
+                            </button>
+                            <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
                         </div>
                     </form>
                 </div>
@@ -39,4 +92,143 @@
         </div>
     </div>
 </div>
+
+<script>
+    // Stock data from server
+    const stockData = {{ stock_data|safe }};
+    const isEdit = {{ is_edit|lower }};
+    {% if is_edit and sale %}
+    const oldMaterialId = {{ sale.final_material.id }};
+    const oldQuantity = {{ sale.quantity }};
+    {% endif %}
+
+    // Get DOM elements
+    const materialSelect = document.getElementById('id_final_material');
+    const quantityInput = document.getElementById('id_quantity');
+    const stockInfoCard = document.getElementById('stockInfoCard');
+    const stockMessage = document.getElementById('stockMessage');
+    const stockDetails = document.getElementById('stockDetails');
+    const submitBtn = document.getElementById('submitBtn');
+
+    let currentStock = 0;
+    let currentUnit = 'kg';
+    let currentMaterialName = '';
+
+    function updateStockInfo() {
+        const materialId = materialSelect.value;
+
+        if (materialId && stockData[materialId]) {
+            const material = stockData[materialId];
+            currentStock = material.stock;
+            currentUnit = material.unit;
+            currentMaterialName = material.name;
+
+            let availableStock = currentStock;
+
+            // For edit mode, add back the old quantity to available stock calculation
+            if (isEdit && parseInt(materialId) === oldMaterialId) {
+                availableStock = currentStock + oldQuantity;
+                stockMessage.innerHTML = `
+                    <strong>${material.name}</strong><br>
+                    Currently editing. Available for sale: <span class="current-stock">${availableStock.toFixed(2)} ${currentUnit}</span>
+                    <small class="text-muted d-block">Current stock: ${currentStock.toFixed(2)} ${currentUnit} (will increase by ${oldQuantity.toFixed(2)} after update)</small>
+                `;
+            } else {
+                stockMessage.innerHTML = `
+                    <strong>${material.name}</strong><br>
+                    Available stock: <span class="current-stock">${availableStock.toFixed(2)} ${currentUnit}</span>
+                `;
+            }
+
+            stockInfoCard.classList.remove('stock-warning', 'stock-danger');
+            stockInfoCard.classList.add('stock-info-card');
+
+            // Validate current quantity input
+            validateQuantity();
+        } else {
+            stockMessage.innerHTML = 'Select a material to see available stock';
+            stockDetails.innerHTML = '';
+            stockInfoCard.classList.remove('stock-warning', 'stock-danger');
+            stockInfoCard.classList.add('stock-info-card');
+        }
+    }
+
+    function validateQuantity() {
+        const enteredQty = parseFloat(quantityInput.value);
+        const materialId = materialSelect.value;
+
+        if (!materialId || !stockData[materialId] || isNaN(enteredQty) || enteredQty <= 0) {
+            submitBtn.disabled = false;
+            return;
+        }
+
+        let maxAllowed = currentStock;
+
+        // For edit mode with same material
+        if (isEdit && parseInt(materialId) === oldMaterialId) {
+            maxAllowed = currentStock + oldQuantity;
+        }
+
+        if (enteredQty > maxAllowed) {
+            stockInfoCard.classList.remove('stock-info-card', 'stock-warning');
+            stockInfoCard.classList.add('stock-danger');
+            stockMessage.innerHTML = `
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <strong>Insufficient Stock!</strong><br>
+                Only ${maxAllowed.toFixed(2)} ${currentUnit} of ${currentMaterialName} available.
+                You entered: ${enteredQty.toFixed(2)} ${currentUnit}
+            `;
+            submitBtn.disabled = true;
+        } else if (enteredQty > maxAllowed * 0.8) {
+            stockInfoCard.classList.remove('stock-info-card', 'stock-danger');
+            stockInfoCard.classList.add('stock-warning');
+            stockMessage.innerHTML = `
+                <strong>${currentMaterialName}</strong><br>
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Low stock alert! Only ${maxAllowed.toFixed(2)} ${currentUnit} available.
+                You are selling: ${enteredQty.toFixed(2)} ${currentUnit}
+            `;
+            submitBtn.disabled = false;
+        } else {
+            stockInfoCard.classList.remove('stock-warning', 'stock-danger');
+            stockInfoCard.classList.add('stock-info-card');
+            stockMessage.innerHTML = `
+                <strong>${currentMaterialName}</strong><br>
+                Available: <span class="current-stock">${maxAllowed.toFixed(2)} ${currentUnit}</span>
+                | Selling: ${enteredQty.toFixed(2)} ${currentUnit}
+            `;
+            submitBtn.disabled = false;
+        }
+    }
+
+    materialSelect.addEventListener('change', function() {
+        updateStockInfo();
+        validateQuantity();
+    });
+
+    quantityInput.addEventListener('input', validateQuantity);
+
+    // Initial call
+    updateStockInfo();
+
+    // Form submit validation
+    document.getElementById('saleForm').addEventListener('submit', function(e) {
+        const enteredQty = parseFloat(quantityInput.value);
+        const materialId = materialSelect.value;
+
+        if (materialId && stockData[materialId]) {
+            let maxAllowed = stockData[materialId].stock;
+            if (isEdit && parseInt(materialId) === oldMaterialId) {
+                maxAllowed = stockData[materialId].stock + oldQuantity;
+            }
+
+            if (enteredQty > maxAllowed) {
+                e.preventDefault();
+                alert(`Cannot sell ${enteredQty} ${currentUnit}! Only ${maxAllowed} ${currentUnit} available.`);
+                return false;
+            }
+        }
+        return true;
+    });
+</script>
 {% endblock %}

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Add New Sponsor | Asjad Brothers Metal Factory{% endblock %}
+{% block title %}{% if is_create %}Add New{% else %}Edit{% endif %} Sponsor | Asjad Brothers{% endblock %}
 
 {% block page_icon %}<i class="bi bi-person-plus"></i>{% endblock %}
-{% block page_title %}Add New Sponsor{% endblock %}
+{% block page_title %}{% if is_create %}Add New Sponsor{% else %}Edit {{ sponsor.name }}{% endif %}{% endblock %}
 
 {% block page_actions %}
 <a href="{% url 'sponsor_list' %}" class="btn btn-outline-secondary">
@@ -22,12 +22,12 @@
                     <i class="bi bi-person-plus-fill"></i>
                 </div>
                 <div class="hero-text">
-                    <h1 class="hero-title">Register New Sponsor</h1>
-                    <p class="hero-subtitle">Add a new sponsor to track profit/loss sharing and financial transactions</p>
+                    <h1 class="hero-title">{% if is_create %}Register New Sponsor{% else %}Edit Sponsor{% endif %}</h1>
+                    <p class="hero-subtitle">{% if is_create %}Add a new sponsor to track profit/loss sharing{% else %}Update sponsor details and investment{% endif %}</p>
                 </div>
                 <div class="hero-badge">
                     <span class="badge-corporate">
-                        <i class="bi bi-building"></i> New Entry
+                        <i class="bi bi-building"></i> {% if is_create %}New Entry{% else %}Edit Mode{% endif %}
                     </span>
                 </div>
             </div>
@@ -145,6 +145,15 @@
                                         <span class="input-hint">Complete address for correspondence</span>
                                     </div>
                                 </div>
+
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        {{ form.is_active }}
+                                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                            Active Sponsor
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -234,8 +243,8 @@
                                     <i class="bi bi-cash-stack"></i>
                                 </div>
                                 <div>
-                                    <h3 class="section-title">Initial Investment</h3>
-                                    <p class="section-desc">Record the sponsor's initial investment</p>
+                                    <h3 class="section-title">{% if is_create %}Initial Investment{% else %}Adjust Investment{% endif %}</h3>
+                                    <p class="section-desc">{% if is_create %}Record the sponsor's initial investment{% else %}Adjust current investment balance{% endif %}</p>
                                 </div>
                             </div>
                             <div class="header-right">
@@ -244,27 +253,36 @@
                         </div>
 
                         <div class="section-content">
+                            {% if not is_create and current_investment %}
+                            <div class="alert alert-info mb-4">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Current Investment Balance: <strong>₹{{ current_investment|floatformat:2 }}</strong>
+                            </div>
+                            {% endif %}
+
                             <div class="row g-4">
                                 <div class="col-md-6">
                                     <div class="input-group-corporate">
-                                        <label for="initialInvestment" class="input-label">
-                                            Investment Amount
+                                        <label for="investmentField" class="input-label">
+                                            {% if is_create %}Initial Investment Amount{% else %}New Investment Amount{% endif %}
                                         </label>
                                         <div class="input-with-icon">
                                             <span class="input-icon left">₹</span>
-                                            <input type="number" name="initial_investment" id="initialInvestment" class="form-control premium-control" step="0.01" placeholder="0.00">
+                                            <input type="number"
+                                                   name="{% if is_create %}initial_investment{% else %}adjust_investment{% endif %}"
+                                                   id="investmentField"
+                                                   class="form-control premium-control"
+                                                   step="0.01"
+                                                   placeholder="0.00"
+                                                   value="{% if not is_create %}{{ current_investment|floatformat:2 }}{% endif %}">
                                         </div>
-                                        <span class="input-hint">Initial investment amount (if any)</span>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <div class="input-group-corporate">
-                                        <label for="investmentDate" class="input-label">
-                                            Investment Date
-                                        </label>
-                                        <input type="date" name="investment_date" id="investmentDate" class="form-control premium-control" value="{% now 'Y-m-d' %}">
-                                        <span class="input-hint">Date of initial investment</span>
+                                        <span class="input-hint">
+                                            {% if is_create %}
+                                                Leave empty if no initial investment
+                                            {% else %}
+                                                Adjust to change investment balance (creates deposit/withdrawal transaction)
+                                            {% endif %}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -323,6 +341,10 @@
                                             <span class="review-label">Email Address:</span>
                                             <span class="review-value" id="reviewEmail">—</span>
                                         </div>
+                                        <div class="review-item">
+                                            <span class="review-label">Status:</span>
+                                            <span class="review-value" id="reviewStatus">—</span>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -344,10 +366,6 @@
                                             <span class="review-label">Investment Amount:</span>
                                             <span class="review-value" id="reviewInvestment">—</span>
                                         </div>
-                                        <div class="review-item">
-                                            <span class="review-label">Investment Date:</span>
-                                            <span class="review-value" id="reviewInvestmentDate">—</span>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -359,7 +377,7 @@
                             <i class="bi bi-arrow-left"></i> Previous
                         </button>
                         <button type="submit" class="btn-submit">
-                            <i class="bi bi-check-circle"></i> Register Sponsor
+                            <i class="bi bi-check-circle"></i> {% if is_create %}Register Sponsor{% else %}Update Sponsor{% endif %}
                         </button>
                     </div>
                 </div>
@@ -384,11 +402,10 @@
         const emailField = document.querySelector('#{{ form.email.id_for_label }}');
         const profitField = document.querySelector('#{{ form.profit_percentage.id_for_label }}');
         const lossField = document.querySelector('#{{ form.loss_percentage.id_for_label }}');
-        const investmentField = document.getElementById('initialInvestment');
-        const investmentDateField = document.getElementById('investmentDate');
+        const investmentField = document.querySelector('#investmentField');
+        const statusField = document.querySelector('#{{ form.is_active.id_for_label }}');
 
         function updateStep(step) {
-            // Update steps visibility
             steps.forEach(s => {
                 if (parseInt(s.dataset.step) === step) {
                     s.classList.add('active');
@@ -397,7 +414,6 @@
                 }
             });
 
-            // Update step indicators
             stepItems.forEach((item, index) => {
                 const stepNum = index + 1;
                 if (stepNum < step) {
@@ -411,17 +427,14 @@
                 }
             });
 
-            // Update progress bar
             const progress = (step / totalSteps) * 100;
             progressFill.style.width = `${progress}%`;
             currentStep = step;
 
-            // Update review data when on step 4
             if (step === 4) {
                 updateReviewData();
             }
 
-            // Scroll to top
             document.querySelector('.corporate-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
@@ -430,16 +443,15 @@
             document.getElementById('reviewContact').textContent = contactField?.value || '—';
             document.getElementById('reviewPhone').textContent = phoneField?.value || '—';
             document.getElementById('reviewEmail').textContent = emailField?.value || '—';
+            document.getElementById('reviewStatus').textContent = statusField?.checked ? 'Active' : 'Inactive';
             document.getElementById('reviewProfit').textContent = (profitField?.value || '0') + '%';
             document.getElementById('reviewLoss').textContent = (lossField?.value || '0') + '%';
 
             const investment = investmentField?.value;
             if (investment && parseFloat(investment) > 0) {
                 document.getElementById('reviewInvestment').textContent = '₹' + parseFloat(investment).toFixed(2);
-                document.getElementById('reviewInvestmentDate').textContent = investmentDateField?.value || 'Today';
             } else {
                 document.getElementById('reviewInvestment').textContent = 'No investment';
-                document.getElementById('reviewInvestmentDate').textContent = '—';
             }
         }
 
@@ -496,7 +508,6 @@
             }
         }
 
-        // Event listeners for step navigation
         document.querySelectorAll('.btn-next-step').forEach(btn => {
             btn.addEventListener('click', nextStep);
         });
@@ -505,7 +516,6 @@
             btn.addEventListener('click', prevStep);
         });
 
-        // Step indicator clicks
         stepItems.forEach((item, index) => {
             item.addEventListener('click', () => {
                 const stepNum = index + 1;
@@ -517,7 +527,6 @@
             });
         });
 
-        // Phone number formatting
         if (phoneField) {
             phoneField.addEventListener('input', function(e) {
                 let value = e.target.value.replace(/\D/g, '');
@@ -529,7 +538,6 @@
             });
         }
 
-        // Remove is-invalid on input
         if (nameField) {
             nameField.addEventListener('input', function() {
                 if (this.value.trim()) this.classList.remove('is-invalid');

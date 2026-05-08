@@ -1,21 +1,61 @@
 {% extends 'base.html' %}
 
+{% block title %}Delete Sale - Asjad Brothers{% endblock %}
+{% block page_icon %}<i class="bi bi-trash"></i>{% endblock %}
+{% block page_title %}Delete Sale{% endblock %}
+
 {% block content %}
-<div class="container-fluid mt-4">
+<div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-6">
             <div class="card shadow-sm border-0 rounded-4">
                 <div class="card-body p-5">
-                    <h2 class="text-center mb-4" style="color: #0d6efd;">Confirm Delete</h2>
+                    <div class="text-center mb-4">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 3rem; color: #c62828;"></i>
+                    </div>
+                    <h2 class="text-center mb-4" style="color: #c62828;">Confirm Delete</h2>
+
                     <p>Are you sure you want to delete this sale record?</p>
-                    <p><strong>Final Material:</strong> {{ object.final_material.name }}</p>
-                    <p><strong>Date:</strong> {{ object.date }}</p>
-                    <p><strong>Amount:</strong> {{ object.total_revenue }}</p>
+
+                    <table class="table table-bordered mt-3">
+                        <tr>
+                            <th>Material:</th>
+                            <td>{{ object.final_material.name }} ({{ object.final_material.unit }})</td>
+                        </tr>
+                        <tr>
+                            <th>Quantity:</th>
+                            <td>{{ object.quantity|floatformat:2 }} {{ object.final_material.unit }}</td>
+                        </tr>
+                        <tr>
+                            <th>Date:</th>
+                            <td>{{ object.date|date:"M d, Y" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Total Amount:</th>
+                            <td class="fw-bold">₹{{ object.total_revenue|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <th>Customer:</th>
+                            <td>{{ object.customer_name|default:"Walk-in Customer" }}</td>
+                        </tr>
+                    </table>
+
+                    <div class="alert alert-success">
+                        <i class="bi bi-arrow-repeat me-2"></i>
+                        <strong>Stock will be restored!</strong><br>
+                        {{ object.quantity|floatformat:2 }} {{ object.final_material.unit }} of {{ object.final_material.name }}
+                        will be added back to inventory.
+                    </div>
+
                     <form method="post">
                         {% csrf_token %}
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-danger">Yes, delete</button>
-                            <a href="{% url 'sale_list' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-check-circle"></i> Yes, Delete Sale
+                            </button>
+                            <a href="{% url 'sale_list' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
                         </div>
                     </form>
                 </div>

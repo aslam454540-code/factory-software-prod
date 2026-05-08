@@ -1,26 +1,46 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
+from erp_app.delete_helper import delete_processing_record
+from erp_app.delete_fix import delete_processing_fixed
+
+from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+from erp_app.delete_helper import delete_processing_record
+from erp_app.delete_fix import delete_processing_fixed
+
 
 urlpatterns = [
+    path('delete-final/<int:pk>/', views.delete_processing_final, name='delete_final'),
+    path('delete-fixed/<int:pk>/', delete_processing_fixed, name='delete_fixed'),
+
     # Authentication
     path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('register/', views.register, name='register'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
 
     # Password reset
-    path('password-reset/', auth_views.PasswordResetView.as_view(template_name='registration/password_reset.html'), name='password_reset'),
-    path('password-reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='registration/password_reset_done.html'), name='password_reset_done'),
-    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='registration/password_reset_confirm.html'), name='password_reset_confirm'),
-    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='registration/password_reset_complete.html'), name='password_reset_complete'),
+    path('password-reset/', auth_views.PasswordResetView.as_view(template_name='registration/password_reset.html'),
+         name='password_reset'),
+    path('password-reset/done/',
+         auth_views.PasswordResetDoneView.as_view(template_name='registration/password_reset_done.html'),
+         name='password_reset_done'),
+    path('reset/<uidb64>/<token>/',
+         auth_views.PasswordResetConfirmView.as_view(template_name='registration/password_reset_confirm.html'),
+         name='password_reset_confirm'),
+    path('reset/done/',
+         auth_views.PasswordResetCompleteView.as_view(template_name='registration/password_reset_complete.html'),
+         name='password_reset_complete'),
 
     # Create Superuser
     path('create-superuser/', views.create_superuser, name='create_superuser'),
     path('profile/', views.user_profile, name='user_profile'),
 
     # Profit Distribution
-    path('distribute-profit/', views.distribute_monthly_profit, name='distribute_profit'),
+    path('distribute-profit/', views.distribute_profit_enhanced, name='distribute_profit'),
 
     # User Management
     path('users/', views.UserListView.as_view(), name='user_list'),
@@ -53,33 +73,33 @@ urlpatterns = [
     # Purchase Orders
     path('purchase-order/create/', views.create_purchase_order, name='create_purchase_order'),
     path('purchase-orders/', views.purchase_order_list, name='purchase_order_list'),
-    path('purchase-order/<int:pk>/edit/', views.PurchaseOrderUpdateView.as_view(), name='purchase_order_edit'),
-    path('purchase-order/<int:pk>/delete/', views.PurchaseOrderDeleteView.as_view(), name='purchase_order_delete'),
+    path('purchase-order/<int:pk>/edit/', views.purchase_order_edit, name='purchase_order_edit'),
+    path('purchase-order/<int:pk>/delete/', views.purchase_order_delete, name='purchase_order_delete'),
     path('purchase-order/<int:pk>/pdf/', views.purchase_order_pdf, name='purchase_order_pdf'),
     path('purchase-order/<int:pk>/excel/', views.purchase_order_excel, name='purchase_order_excel'),
+    path('purchase-order/delete-all/', views.purchase_order_delete_all, name='purchase_order_delete_all'),
+    path('purchase-order/renumber/', views.renumber_purchase_orders, name='renumber_purchase_orders'),
 
-    # ==================== PROCESSING ====================
+    # Processing
     path('processing/', views.processing_list, name='processing_list'),
     path('processing/add/', views.processing_create, name='processing_add'),
     path('processing/<int:pk>/', views.ProcessingEntryDetailView.as_view(), name='processing_detail'),
     path('processing/<int:pk>/edit/', views.ProcessingEntryUpdateView.as_view(), name='processing_edit'),
-    path('processing/<int:pk>/delete/', views.ProcessingEntryDeleteView.as_view(), name='processing_delete'),
-    path('processing/<int:pk>/add-output/', views.add_processing_output, name='add_processing_output'),
+    path('processing/<int:pk>/delete/', views.processing_delete, name='processing_delete'),
+    path('processing/<int:pk>/pdf/', views.processing_pdf_report, name='processing_pdf_report'),
+    # DIRECT DELETE - Use this for testing
+    path('delete-now/<int:pk>/', delete_processing_record, name='delete_now'),
 
-    # Edit/Delete individual output materials
+    path('processing/<int:pk>/add-output/', views.add_processing_output, name='add_processing_output'),
     path('processing/output/<int:pk>/edit/', views.ProcessingOutputUpdateView.as_view(), name='processing_output_edit'),
     path('processing/output/<int:pk>/delete/', views.ProcessingOutputDeleteView.as_view(),
          name='processing_output_delete'),
-
-    # Daily output entries (per output material)
     path('processing/output/<int:output_pk>/daily-output/add/', views.DailyOutputEntryCreateView.as_view(),
          name='daily_output_add'),
     path('processing/daily-output/<int:pk>/edit/', views.DailyOutputEntryUpdateView.as_view(),
          name='daily_output_edit'),
     path('processing/daily-output/<int:pk>/delete/', views.DailyOutputEntryDeleteView.as_view(),
          name='daily_output_delete'),
-
-    # Central daily costs
     path('processing/<int:pk>/central-cost/add/', views.CentralDailyCostCreateView.as_view(), name='central_cost_add'),
     path('processing/central-cost/<int:pk>/edit/', views.CentralDailyCostUpdateView.as_view(),
          name='central_cost_edit'),
@@ -91,7 +111,7 @@ urlpatterns = [
     path('final-materials/create/', views.final_material_create, name='final_material_create'),
     path('final-materials/<int:pk>/edit/', views.final_material_edit, name='final_material_edit'),
     path('final-materials/<int:pk>/delete/', views.final_material_delete, name='final_material_delete'),
-
+    path('final-materials/transactions/', views.final_material_transactions, name='final_material_transactions'),
     # Sales
     path('sales/', views.sale_list, name='sale_list'),
     path('sales/add/', views.sale_create, name='sale_add'),
@@ -135,6 +155,14 @@ urlpatterns = [
     path('expenses/<int:pk>/delete/', views.expense_delete, name='expense_delete'),
 
     # Reports
-    path('reports/profit-loss/', views.profit_loss_report, name='profit_loss_report'),
+    path('reports/profit-loss/', views.profit_loss_enhanced, name='profit_loss_report'),
     path('reports/sponsor-transactions/', views.sponsor_transactions_report, name='sponsor_transactions_report'),
+    path('reports/profit-loss-enhanced/', views.profit_loss_enhanced, name='profit_loss_enhanced'),
+    path('reports/material-detail/<int:material_id>/', views.material_profit_detail, name='material_profit_detail'),
+    path('reports/profit-history/', views.profit_loss_history, name='profit_loss_history'),
+    path('distribute-profit/', views.distribute_profit_enhanced, name='distribute_profit'),
+
+    # API Endpoints
+    path('api/material-profit/', views.api_material_profit, name='api_material_profit'),
+    path('api/material-detail/<int:material_id>/', views.api_material_detail, name='api_material_detail'),
 ]
